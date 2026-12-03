@@ -2,6 +2,8 @@
 // It adds two menu items:
 //     Tools > Horror Game > Build Main Menu UI     (run it in the MainMenu scene)
 //     Tools > Horror Game > Build Pause Menu UI    (run it in the game scene; also builds the death and victory screens)
+//     Tools > Horror Game > Build Game HUD         (run it in the game scene: health, ammo, objective, prompts, crosshair...)
+//     Tools > Horror Game > Build All Game UI      (HUD + pause / death / victory in one go)
 // Each one creates a Canvas with every panel, button, text and slider, and wires everything up for you.
 // After that, edit the layout like any other UI: select things and move / resize / restyle them in the Scene view.
 
@@ -129,7 +131,7 @@ public static class HorrorUIBuilder
         if (!CheckTMP()) return;
         if (!ReplaceExisting("GameMenusCanvas")) return;
 
-        Canvas canvas = CreateCanvas("GameMenusCanvas");
+        Canvas canvas = CreateCanvas("GameMenusCanvas", 10);
         EnsureEventSystem();
         Transform root = canvas.transform;
 
@@ -204,6 +206,251 @@ public static class HorrorUIBuilder
                "\n\nThe pause panel is visible in the Game view while editing, and hidden when you press Play until you pause.");
     }
 
+    // ================================================================== GAME HUD
+    [MenuItem("Tools/Horror Game/Build Game HUD")]
+    public static void BuildGameHUD()
+    {
+        if (!CheckTMP()) return;
+        if (!ReplaceExisting("GameHUDCanvas")) return;
+
+        Canvas canvas = CreateCanvas("GameHUDCanvas", 0);
+        RectTransform root = CreateContainer(canvas.transform, "HUDRoot");
+
+        Sprite vignetteSprite = GetOrCreateSprite("HUD_Vignette", 256, VignettePixel);
+
+        Vector2 TL = new Vector2(0f, 1f), TR = new Vector2(1f, 1f), BL = new Vector2(0f, 0f), BR = new Vector2(1f, 0f);
+        Vector2 TC = new Vector2(0.5f, 1f), C = new Vector2(0.5f, 0.5f);
+        Color softWhite = new Color(1f, 1f, 1f, 0.7f);
+
+        // ---- red edges when hurt (behind everything else)
+        GameObject vig = new GameObject("HurtVignette", typeof(RectTransform), typeof(Image));
+        vig.transform.SetParent(root, false);
+        Stretch((RectTransform)vig.transform);
+        Image vigImage = vig.GetComponent<Image>();
+        vigImage.sprite = vignetteSprite;
+        vigImage.color = new Color(0.65f, 0f, 0f, 0f);           // invisible until you get hurt (raise the alpha to see it while editing)
+        vigImage.raycastTarget = false;
+
+        // ---- objective + blueprint slots (top-left)
+        TextMeshProUGUI objective = CreateHudText(root, "Objective", "Find the blueprints (0/4)", 30f, FontStyles.Bold, TextLight,
+            TL, TL, new Vector2(40f, -36f), new Vector2(1000f, 44f), TextAlignmentOptions.Left);
+
+        RectTransform bpPanel = CreateAnchoredRect("BlueprintPanel", root, TL, TL, new Vector2(40f, -90f), new Vector2(400f, 70f));
+        CreateHudText(bpPanel, "Label", "BLUEPRINTS", 22f, FontStyles.Normal, softWhite,
+            TL, TL, Vector2.zero, new Vector2(400f, 28f), TextAlignmentOptions.Left);
+        Image[] slots = new Image[4];
+        for (int i = 0; i < slots.Length; i++)
+        {
+            RectTransform slot = CreateAnchoredRect("Slot" + (i + 1), bpPanel, TL, TL, new Vector2(i * 54f, -34f), new Vector2(44f, 32f));
+            slots[i] = slot.gameObject.AddComponent<Image>();
+            slots[i].color = new Color(0.12f, 0.12f, 0.14f, 0.8f);
+            slots[i].raycastTarget = false;
+        }
+
+        // ---- health (bottom-left)
+        RectTransform healthPanel = CreateAnchoredRect("HealthPanel", root, BL, BL, new Vector2(40f, 40f), new Vector2(440f, 70f));
+        CreateHudText(healthPanel, "Label", "HEALTH", 22f, FontStyles.Normal, softWhite,
+            TL, TL, Vector2.zero, new Vector2(300f, 28f), TextAlignmentOptions.Left);
+        Image healthFillImage;
+        RectTransform healthBar;
+        RectTransform healthFill = CreateHudBar(healthPanel, "Bar", BL, BL, Vector2.zero, new Vector2(440f, 34f),
+                                                new Color(0.75f, 0.10f, 0.08f, 1f), out healthFillImage, out healthBar);
+        TextMeshProUGUI healthText = CreateHudText(healthBar, "Value", "100", 26f, FontStyles.Bold, Color.white,
+            new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-12f, 0f), new Vector2(140f, 30f), TextAlignmentOptions.Right);
+
+        // ---- ammo (bottom-right)
+        RectTransform ammoPanel = CreateAnchoredRect("AmmoPanel", root, BR, BR, new Vector2(-40f, 40f), new Vector2(360f, 130f));
+        TextMeshProUGUI ammoText = CreateHudText(ammoPanel, "AmmoText", "2 <size=55%>/ 6</size>", 80f, FontStyles.Bold, Color.white,
+            BR, BR, Vector2.zero, new Vector2(360f, 96f), TextAlignmentOptions.Right);
+        TextMeshProUGUI reloadText = CreateHudText(ammoPanel, "ReloadText", "RELOADING", 26f, FontStyles.Bold, new Color(1f, 0.75f, 0.3f, 1f),
+            TR, TR, Vector2.zero, new Vector2(360f, 34f), TextAlignmentOptions.Right);
+
+        // ---- message popup (top-centre) and monster health bar
+        TextMeshProUGUI message = CreateHudText(root, "Message", "Shotgun blueprint found (1/4)", 38f, FontStyles.Normal, Color.white,
+            TC, TC, new Vector2(0f, -120f), new Vector2(1400f, 60f), TextAlignmentOptions.Center);
+
+        RectTransform monsterPanel = CreateAnchoredRect("MonsterBar", root, TC, TC, new Vector2(0f, -190f), new Vector2(640f, 64f));
+        CreateHudText(monsterPanel, "Label", "MONSTER", 22f, FontStyles.Bold, softWhite,
+            TC, TC, Vector2.zero, new Vector2(640f, 28f), TextAlignmentOptions.Center);
+        Image monsterFillImage;
+        RectTransform monsterBarRect;
+        RectTransform monsterFill = CreateHudBar(monsterPanel, "Bar", BL + new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), Vector2.zero,
+                                                 new Vector2(640f, 26f), new Color(0.75f, 0.10f, 0.08f, 1f), out monsterFillImage, out monsterBarRect);
+
+        // ---- interaction prompt and build bar (below the centre)
+        TextMeshProUGUI prompt = CreateHudText(root, "Prompt", "Press E to pick up Shotgun Shell", 32f, FontStyles.Normal, Color.white,
+            C, C, new Vector2(0f, -160f), new Vector2(1200f, 50f), TextAlignmentOptions.Center);
+        Image buildFillImage;
+        RectTransform buildBarRect;
+        RectTransform buildFill = CreateHudBar(root, "BuildBar", C, C, new Vector2(0f, -215f), new Vector2(420f, 20f),
+                                               new Color(0.85f, 0.65f, 0.15f, 1f), out buildFillImage, out buildBarRect);
+
+        // ---- wire up the script (it sits on the canvas object itself)
+        GameHUD hud = canvas.gameObject.AddComponent<GameHUD>();
+        hud.hudRoot = root.gameObject;
+        hud.healthFill = healthFill;
+        hud.healthFillImage = healthFillImage;
+        hud.healthText = healthText;
+        hud.hurtVignette = vigImage;
+        hud.ammoPanel = ammoPanel.gameObject;
+        hud.ammoText = ammoText;
+        hud.reloadText = reloadText;
+        hud.objectiveText = objective;
+        hud.blueprintPanel = bpPanel.gameObject;
+        hud.blueprintSlots = slots;
+        hud.promptText = prompt;
+        hud.buildBar = buildBarRect.gameObject;
+        hud.buildFill = buildFill;
+        hud.messageText = message;
+        hud.monsterBar = monsterPanel.gameObject;
+        hud.monsterFill = monsterFill;
+        EditorUtility.SetDirty(hud);
+
+        // sample values so the layout looks like the real thing while you edit it
+        SetFill(healthFill, 1f);
+        SetFill(monsterFill, 0.7f);
+        SetFill(buildFill, 0.5f);
+        for (int i = 0; i < 2; i++) slots[i].color = new Color(0.25f, 0.55f, 0.95f, 1f);
+
+        Finish(canvas.gameObject,
+               "Game HUD built." +
+               "\n\nIt shows: health bar, red hurt vignette, objective, blueprint slots, ammo, interaction prompt, build bar, message popup and a monster health bar. The crosshair is still the original one from PlayerInventory." +
+               "\n\nParts that only appear in certain situations (ammo, monster bar, prompt, build bar) are visible here so you can lay them out. The script hides them at runtime until they are needed." +
+               "\n\nThe HurtVignette is invisible on purpose: raise its Image alpha to preview it.");
+    }
+
+    [MenuItem("Tools/Horror Game/Build All Game UI (HUD + Pause)")]
+    public static void BuildAllGameUI()
+    {
+        BuildGameHUD();
+        BuildPauseMenu();
+    }
+
+    // ---- HUD helpers ------------------------------------------------------------
+    static RectTransform CreateAnchoredRect(string name, Transform parent, Vector2 anchor, Vector2 pivot, Vector2 pos, Vector2 size)
+    {
+        GameObject go = new GameObject(name, typeof(RectTransform));
+        go.transform.SetParent(parent, false);
+        RectTransform rt = (RectTransform)go.transform;
+        rt.anchorMin = anchor;
+        rt.anchorMax = anchor;
+        rt.pivot = pivot;
+        rt.anchoredPosition = pos;
+        rt.sizeDelta = size;
+        return rt;
+    }
+
+    static TextMeshProUGUI CreateHudText(Transform parent, string name, string text, float size, FontStyles style, Color color,
+                                         Vector2 anchor, Vector2 pivot, Vector2 pos, Vector2 boxSize, TextAlignmentOptions align)
+    {
+        RectTransform rt = CreateAnchoredRect(name, parent, anchor, pivot, pos, boxSize);
+        TextMeshProUGUI t = rt.gameObject.AddComponent<TextMeshProUGUI>();
+        t.text = text;
+        t.fontSize = size;
+        t.fontStyle = style;
+        t.color = color;
+        t.alignment = align;
+        t.raycastTarget = false;
+        return t;
+    }
+
+    // a dark bar with a coloured "Fill" inside it; the script moves the Fill's right edge (anchor Max X) from 0 to 1
+    static RectTransform CreateHudBar(Transform parent, string name, Vector2 anchor, Vector2 pivot, Vector2 pos, Vector2 size,
+                                      Color fillColor, out Image fillImage, out RectTransform barRect)
+    {
+        barRect = CreateAnchoredRect(name, parent, anchor, pivot, pos, size);
+        Image bg = barRect.gameObject.AddComponent<Image>();
+        bg.color = new Color(0.04f, 0.04f, 0.05f, 0.75f);
+        bg.raycastTarget = false;
+
+        RectTransform area = CreateContainer(barRect, "FillArea");
+        area.offsetMin = new Vector2(4f, 4f);
+        area.offsetMax = new Vector2(-4f, -4f);
+
+        GameObject fillGo = new GameObject("Fill", typeof(RectTransform), typeof(Image));
+        fillGo.transform.SetParent(area, false);
+        RectTransform fill = (RectTransform)fillGo.transform;
+        fill.anchorMin = Vector2.zero;
+        fill.anchorMax = Vector2.one;
+        fill.offsetMin = Vector2.zero;
+        fill.offsetMax = Vector2.zero;
+
+        fillImage = fillGo.GetComponent<Image>();
+        fillImage.color = fillColor;
+        fillImage.raycastTarget = false;
+        return fill;
+    }
+
+    static void SetFill(RectTransform fill, float value)
+    {
+        Vector2 max = fill.anchorMax;
+        max.x = value;
+        fill.anchorMax = max;
+    }
+
+    // small sprites made in code, saved in Assets/GeneratedUI so you can replace them with your own art later
+    static Sprite GetOrCreateSprite(string fileName, int size, System.Func<float, float, Color> pixel)
+    {
+        const string folder = "Assets/GeneratedUI";
+        if (!AssetDatabase.IsValidFolder(folder)) AssetDatabase.CreateFolder("Assets", "GeneratedUI");
+        string path = folder + "/" + fileName + ".png";
+
+        if (!System.IO.File.Exists(path))
+        {
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            Color[] pixels = new Color[size * size];
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                    pixels[y * size + x] = pixel((x + 0.5f) / size * 2f - 1f, (y + 0.5f) / size * 2f - 1f);   // -1 .. 1
+            tex.SetPixels(pixels);
+            tex.Apply();
+            System.IO.File.WriteAllBytes(path, tex.EncodeToPNG());
+            Object.DestroyImmediate(tex);
+
+            AssetDatabase.ImportAsset(path);
+            TextureImporter importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            importer.textureType = TextureImporterType.Sprite;
+            importer.alphaIsTransparency = true;
+            importer.mipmapEnabled = false;
+            importer.SaveAndReimport();
+        }
+        return AssetDatabase.LoadAssetAtPath<Sprite>(path);
+    }
+
+    static float SegmentDistance(float px, float py, float ax, float ay, float bx, float by)
+    {
+        float dx = bx - ax, dy = by - ay;
+        float t = Mathf.Clamp01(((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy));
+        float cx = ax + t * dx, cy = ay + t * dy;
+        return Mathf.Sqrt((px - cx) * (px - cx) + (py - cy) * (py - cy));
+    }
+
+    // white cross with a gap and a centre dot, with a thin dark outline
+    static Color CrosshairPixel(float x, float y)
+    {
+        const float thick = 0.07f;
+        float d = Mathf.Sqrt(x * x + y * y) - 0.055f;
+        d = Mathf.Min(d, SegmentDistance(x, y, -0.46f, 0f, -0.17f, 0f) - thick / 2f);
+        d = Mathf.Min(d, SegmentDistance(x, y, 0.17f, 0f, 0.46f, 0f) - thick / 2f);
+        d = Mathf.Min(d, SegmentDistance(x, y, 0f, -0.46f, 0f, -0.17f) - thick / 2f);
+        d = Mathf.Min(d, SegmentDistance(x, y, 0f, 0.17f, 0f, 0.46f) - thick / 2f);
+
+        float px = 1f / 64f;                                     // one pixel, in these units (the texture is 128 px wide)
+        float aWhite = Mathf.Clamp01(0.5f - d / px);
+        float aOutline = Mathf.Clamp01(0.5f - (d - 0.045f) / px) * 0.7f;
+        float a = aWhite + aOutline * (1f - aWhite);
+        float rgb = a > 0.0001f ? aWhite / a : 0f;
+        return new Color(rgb, rgb, rgb, a);
+    }
+
+    // transparent in the middle, getting opaque toward the edges and corners (tinted red by the Image colour)
+    static Color VignettePixel(float x, float y)
+    {
+        float r = Mathf.Sqrt(x * x + y * y);
+        float t = Mathf.Clamp01((r - 0.55f) / 0.7f);
+        return new Color(1f, 1f, 1f, t * t * (3f - 2f * t));
+    }
+
     // ================================================================== helpers
     static float ColumnHeight(int buttons)
     {
@@ -235,13 +482,14 @@ public static class HorrorUIBuilder
         return true;
     }
 
-    static Canvas CreateCanvas(string name)
+    static Canvas CreateCanvas(string name, int sortingOrder = 0)
     {
         GameObject go = new GameObject(name, typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
         Undo.RegisterCreatedObjectUndo(go, "Build UI");
 
         Canvas canvas = go.GetComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder = sortingOrder;
 
         CanvasScaler scaler = go.GetComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;

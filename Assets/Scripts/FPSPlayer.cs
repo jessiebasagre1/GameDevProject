@@ -2,7 +2,7 @@ using UnityEngine;
 
 // Put this on the Player cylinder (needs a CharacterController).
 // Drag the child Camera into "cameraTransform".
-// Hold Left Ctrl (or C) = crouch, Left Shift = sprint.
+// Space = jump, hold Left Ctrl (or C) = crouch, Left Shift = sprint.
 [RequireComponent(typeof(CharacterController))]
 public class FPSPlayer : MonoBehaviour
 {
@@ -13,6 +13,23 @@ public class FPSPlayer : MonoBehaviour
     public float sprintSpeed = 5.5f;
     public float mouseSensitivity = 2f;
     public float gravity = -20f;
+
+    [Header("Jump")]
+    public KeyCode jumpKey = KeyCode.Space;
+    public float jumpHeight = 1.0f;            // metres
+    [Tooltip("Pressing jump up to this long BEFORE landing still counts, so jumps never feel ignored")]
+    public float jumpBuffer = 0.12f;
+    [Tooltip("You can still jump this long after walking off an edge")]
+    public float coyoteTime = 0.1f;
+    [Tooltip("Gravity while in the air as a fraction of Gravity. Lower = floatier jump and slower fall. 1 = full gravity.")]
+    [Range(0.2f, 1f)] public float airGravityMultiplier = 0.6f;
+    public float maxFallSpeed = 25f;           // falling never gets faster than this (m/s)
+
+    [Header("Ground check")]
+    [Tooltip("How far below the feet the ground may be and still count as standing on it")]
+    public float groundCheckDistance = 0.12f;
+    [Tooltip("Which layers count as ground (Everything is fine to start with)")]
+    public LayerMask groundMask = ~0;
 
     [Header("Crouch")]
     public KeyCode crouchKey = KeyCode.LeftControl;
@@ -39,6 +56,10 @@ public class FPSPlayer : MonoBehaviour
     float standHeight, currentHeight, standCameraY;
     Vector3 standCenter;
     bool wantCrouch, crouching;
+    float lastGroundedTime = -10f, jumpPressedTime = -10f;
+
+    // true while the feet are on the ground (other scripts, such as footsteps, can use this)
+    public bool IsGrounded { get; private set; }
 
     void Start()
     {
@@ -94,12 +115,67 @@ public class FPSPlayer : MonoBehaviour
         Vector3 move = (transform.right * x + transform.forward * z);
         if (move.sqrMagnitude > 1f) move.Normalize();
 
-        // stay on the ground, and fall when there is no ground
-        if (controller.isGrounded && yVelocity < 0f) yVelocity = -2f;
-        yVelocity += gravity * Time.deltaTime;
+        // ---- ground check
+        IsGrounded = CheckGrounded();
+        bool onGround = IsGrounded && yVelocity <= 0.1f;          // not while still rising from a jump
+        if (onGround)
+        {
+            lastGroundedTime = Time.time;
+            if (yVelocity < 0f) yVelocity = -2f;                  // keeps the feet pressed to the floor
+        }
+
+        // ---- jump (only when standing, and not twice in a row)
+        if (Input.GetKeyDown(jumpKey)) jumpPressedTime = Time.time;
+
+        bool standingUp = !crouching && currentHeight >= standHeight - 0.01f;
+        bool wantsJump = Time.time - jumpPressedTime <= jumpBuffer;
+        bool couldBeGrounded = Time.time - lastGroundedTime <= coyoteTime;
+        if (standingUp && wantsJump && couldBeGrounded)
+        {
+            yVelocity = Mathf.Sqrt(jumpHeight * -2f * gravity * airGravityMultiplier);     // reaches Jump Height whatever the air gravity is
+            jumpPressedTime = -10f;
+            lastGroundedTime = -10f;
+        }
+
+        // ---- gravity (lighter in the air, and never faster than Max Fall Speed)
+        float g = onGround ? gravity : gravity * airGravityMultiplier;
+        yVelocity = Mathf.Max(yVelocity + g * Time.deltaTime, -maxFallSpeed);
 
         Vector3 velocity = move * speed + Vector3.up * yVelocity;
-        controller.Move(velocity * Time.deltaTime);
+        CollisionFlags flags = controller.Move(velocity * Time.deltaTime);
+
+        // bumped the head on a ceiling: stop going up
+        if ((flags & CollisionFlags.Above) != 0 && yVelocity > 0f) yVelocity = 0f;
+    }
+
+    // ------------------------------------------------------------------ ground check
+
+    // The Character Controller's own "isGrounded" flickers on slopes and edges, so we also look just below the feet.
+    bool CheckGrounded()
+    {
+        if (controller.isGrounded) return true;
+
+        float r = controller.radius;
+        Vector3 feet = transform.TransformPoint(controller.center) + Vector3.down * (controller.height / 2f - r);   // centre of the capsule's bottom
+        float distance = r * 0.1f + groundCheckDistance;
+
+        // (a sphere that starts inside our own capsule ignores it, so we never "stand" on ourselves)
+        if (Physics.SphereCast(feet, r * 0.9f, Vector3.down, out RaycastHit hit, distance, groundMask, QueryTriggerInteraction.Ignore))
+            return Vector3.Angle(hit.normal, Vector3.up) <= controller.slopeLimit + 10f;    // a very steep wall is not ground
+
+        return false;
+    }
+
+    // select the Player to see the ground check: green sphere = on the ground, red = in the air
+    void OnDrawGizmosSelected()
+    {
+        CharacterController cc = GetComponent<CharacterController>();
+        if (cc == null) return;
+
+        float r = cc.radius;
+        Vector3 feet = transform.TransformPoint(cc.center) + Vector3.down * (cc.height / 2f - r);
+        Gizmos.color = (Application.isPlaying && IsGrounded) ? Color.green : Color.red;
+        Gizmos.DrawWireSphere(feet + Vector3.down * (r * 0.1f + groundCheckDistance), r * 0.9f);
     }
 
     // ------------------------------------------------------------------ crouch

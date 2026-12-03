@@ -12,6 +12,9 @@ public class PlayerHealth : MonoBehaviour
     public int CurrentHealth { get; private set; }
     public bool isDead { get; private set; }
 
+    // the HUD listens to this to flash the screen red
+    public event System.Action<int> OnDamaged;
+
     void Awake()
     {
         CurrentHealth = maxHealth;
@@ -23,7 +26,8 @@ public class PlayerHealth : MonoBehaviour
 
         CurrentHealth -= amount;
         Debug.Log("Player health: " + CurrentHealth);
-        // TODO: red screen flash, hurt sound, camera shake
+        OnDamaged?.Invoke(amount);
+        // TODO: hurt sound, camera shake
 
         if (CurrentHealth <= 0) Die();
     }

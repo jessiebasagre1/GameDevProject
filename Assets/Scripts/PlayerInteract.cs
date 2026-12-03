@@ -92,20 +92,9 @@ public class PlayerInteract : MonoBehaviour
     // simple on-screen prompts (no UI setup needed)
     void OnGUI()
     {
-        string text = null;
+        if (GameHUD.Active) return;       // the Canvas HUD shows these instead
 
-        if (messageTimer > 0f) text = message;
-        else if (door != null)
-            text = "Press " + interactKey + (door.IsOpen ? " to close" : " to open");
-        else if (pickup != null)
-            text = "Press " + interactKey + " to pick up " + pickup.itemName;
-        else if (bench != null && inventory != null && !inventory.HasShotgun)
-        {
-            if (!inventory.HasAllBlueprints)
-                text = "You need all " + inventory.blueprintsNeeded + " blueprints (" + inventory.Blueprints + "/" + inventory.blueprintsNeeded + ")";
-            else
-                text = buildingBench != null ? "Building..." : "Hold " + interactKey + " to build the shotgun";
-        }
+        string text = CurrentPrompt;
 
         if (style == null)
         {
@@ -130,4 +119,25 @@ public class PlayerInteract : MonoBehaviour
             GUI.color = Color.white;
         }
     }
+
+    // the Canvas HUD reads these
+    public string CurrentPrompt
+    {
+        get
+        {
+            if (messageTimer > 0f) return message;
+            if (door != null) return "Press " + interactKey + (door.IsOpen ? " to close" : " to open");
+            if (pickup != null) return "Press " + interactKey + " to pick up " + pickup.itemName;
+            if (bench != null && inventory != null && !inventory.HasShotgun)
+            {
+                if (!inventory.HasAllBlueprints)
+                    return "You need all " + inventory.blueprintsNeeded + " blueprints (" + inventory.Blueprints + "/" + inventory.blueprintsNeeded + ")";
+                return buildingBench != null ? "Building..." : "Hold " + interactKey + " to build the shotgun";
+            }
+            return null;
+        }
+    }
+
+    // 0..1 while the player is building at the workbench, otherwise -1
+    public float BuildProgress01 { get { return buildingBench != null ? buildingBench.Progress01 : -1f; } }
 }

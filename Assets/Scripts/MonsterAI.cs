@@ -345,6 +345,10 @@ public class MonsterAI : MonoBehaviour
         agent.ResetPath();
         agent.velocity = Vector3.zero;
 
+        // a dead monster must not block the way: switch off every collider on it and take it off the NavMesh
+        foreach (Collider c in GetComponentsInChildren<Collider>()) c.enabled = false;
+        agent.enabled = false;
+
         if (animator != null && hasDieParam) animator.SetTrigger(dieHash);
         OnDied?.Invoke();
     }

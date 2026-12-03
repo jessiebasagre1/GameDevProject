@@ -88,6 +88,12 @@ public class PlayerInventory : MonoBehaviour
 
     void OnGUI()
     {
+        if (GameHUD.Active)               // the Canvas HUD draws everything else, but the crosshair stays the original one
+        {
+            DrawCrosshair();
+            return;
+        }
+
         if (bigStyle == null)
         {
             bigStyle = new GUIStyle(GUI.skin.label) { fontSize = 22, alignment = TextAnchor.MiddleCenter };
@@ -128,6 +134,7 @@ public class PlayerInventory : MonoBehaviour
     void DrawCrosshair()
     {
         if (!showCrosshair || !HasShotgun || shotgun == null) return;
+        if (Time.timeScale == 0f) return;                        // hidden while paused
         if (hiding != null && hiding.IsHidden) return;
         if (health != null && health.isDead) return;
 
@@ -167,4 +174,8 @@ public class PlayerInventory : MonoBehaviour
         GUI.DrawTexture(new Rect(x, y, w, h), Texture2D.whiteTexture);
         GUI.color = Color.white;
     }
+
+    // the Canvas HUD reads these
+    public string CurrentMessage { get { return message; } }
+    public float MessageTimeLeft { get { return messageTimer; } }
 }

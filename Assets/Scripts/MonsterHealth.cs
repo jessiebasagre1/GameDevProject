@@ -21,6 +21,9 @@ public class MonsterHealth : MonoBehaviour
     public float CurrentHealth { get; private set; }
     public bool IsDead { get; private set; }
 
+    // the HUD listens to this to show the monster's health bar
+    public static event System.Action<MonsterHealth> Damaged;
+
     MonsterAI ai;
     float nextStaggerTime;
 
@@ -36,6 +39,7 @@ public class MonsterHealth : MonoBehaviour
 
         CurrentHealth -= amount;
         if (debugLog) Debug.Log("Monster took " + amount.ToString("0") + " damage, health left: " + Mathf.Max(CurrentHealth, 0f).ToString("0"));
+        Damaged?.Invoke(this);
         if (CurrentHealth <= 0f)
         {
             IsDead = true;

@@ -136,6 +136,7 @@ public class MonsterAudio : MonoBehaviour
     void UpdateFootsteps()
     {
         if (footsteps == null || footsteps.Length == 0) return;
+        if (ai.state == MonsterAI.State.Dead) return;      // the agent is switched off after death
 
         float speed = agent.velocity.magnitude;
         if (speed < 0.1f) return;

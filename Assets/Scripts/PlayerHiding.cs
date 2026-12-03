@@ -176,13 +176,9 @@ public class PlayerHiding : MonoBehaviour
     // simple on-screen prompt (no UI setup needed)
     void OnGUI()
     {
-        string text = null;
-        if (messageTimer > 0f) text = message;
-        else if (!transitioning)
-        {
-            if (IsHidden) text = "Press " + interactKey + " to come out";
-            else if (lookedAtSpot != null) text = "Press " + interactKey + " to hide";
-        }
+        if (GameHUD.Active) return;       // the Canvas HUD shows this instead
+
+        string text = CurrentPrompt;
         if (text == null) return;
 
         if (style == null)
@@ -193,5 +189,20 @@ public class PlayerHiding : MonoBehaviour
             style.normal.textColor = Color.white;
         }
         GUI.Label(new Rect(0f, Screen.height * 0.62f, Screen.width, 40f), text, style);
+    }
+
+    // the Canvas HUD reads this
+    public string CurrentPrompt
+    {
+        get
+        {
+            if (messageTimer > 0f) return message;
+            if (!transitioning)
+            {
+                if (IsHidden) return "Press " + interactKey + " to come out";
+                if (lookedAtSpot != null) return "Press " + interactKey + " to hide";
+            }
+            return null;
+        }
     }
 }

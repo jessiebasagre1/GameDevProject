@@ -1,0 +1,117 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1001 &8528848180987304988
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 8e833ab1b9e5d7e4a9ee6290697cfb65, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -1.19
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 8e833ab1b9e5d7e4a9ee6290697cfb65, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -2.47309
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 8e833ab1b9e5d7e4a9ee6290697cfb65, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -5.39029
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 8e833ab1b9e5d7e4a9ee6290697cfb65, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 8e833ab1b9e5d7e4a9ee6290697cfb65, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 8e833ab1b9e5d7e4a9ee6290697cfb65, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 8e833ab1b9e5d7e4a9ee6290697cfb65, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 8e833ab1b9e5d7e4a9ee6290697cfb65, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 8e833ab1b9e5d7e4a9ee6290697cfb65, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 8e833ab1b9e5d7e4a9ee6290697cfb65, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 8e833ab1b9e5d7e4a9ee6290697cfb65, type: 3}
+      propertyPath: m_Name
+      value: Blueprint_01_Barrels
+      objectReference: {fileID: 0}
+    - target: {fileID: 3091557400178719147, guid: 8e833ab1b9e5d7e4a9ee6290697cfb65, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 8e833ab1b9e5d7e4a9ee6290697cfb65, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 3432985575588752591}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 8e833ab1b9e5d7e4a9ee6290697cfb65, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4850637923405882134}
+  m_SourcePrefab: {fileID: 100100000, guid: 8e833ab1b9e5d7e4a9ee6290697cfb65, type: 3}
+--- !u!1 &8835473038308876621 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 8e833ab1b9e5d7e4a9ee6290697cfb65, type: 3}
+  m_PrefabInstance: {fileID: 8528848180987304988}
+  m_PrefabAsset: {fileID: 0}
+--- !u!65 &3432985575588752591
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8835473038308876621}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.44656277, y: 0.20805964, z: 0.50157356}
+  m_Center: {x: -0.0054268837, y: 0.12325178, z: 0.00044596195}
+--- !u!114 &4850637923405882134
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8835473038308876621}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f442121316666454c89eb715be42ebda, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::WorldPickup
+  kind: 0
+  amount: 1
+  itemName: Shotgun Blueprint
+  pickupSound: {fileID: 0}
+  soundVolume: 1
+  spinAndBob: 1
+  spinSpeed: 45
+  bobHeight: 0.05
+  animator: {fileID: 0}
+  collectAnimationTime: 0.7

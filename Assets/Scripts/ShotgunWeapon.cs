@@ -44,6 +44,7 @@ public class ShotgunWeapon : MonoBehaviour
     public AudioClip fireSound;
     public AudioClip emptySound;
     public AudioClip reloadSound;
+    public AudioClip equipSound;        // played when the shotgun is built and raised
 
     AudioSource audioSrc;
     PlayerHealth health;
@@ -82,6 +83,7 @@ public class ShotgunWeapon : MonoBehaviour
     {
         Loaded = magazineSize;
         Trigger("Draw");
+        Play(equipSound);
         reloading = false;
         kick = 0f;
     }
