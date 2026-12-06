@@ -34,6 +34,7 @@ public class GameHUD : MonoBehaviour
     public TMP_Text objectiveText;
     public GameObject blueprintPanel;
     public Image[] blueprintSlots;
+    public TMP_Text keysText;           // optional: "KEYS: Storage Room Key"
     public Color slotEmptyColor = new Color(0.12f, 0.12f, 0.14f, 0.8f);
     public Color slotFullColor = new Color(0.25f, 0.55f, 0.95f, 1f);
 
@@ -102,6 +103,7 @@ public class GameHUD : MonoBehaviour
         UpdateVignette();
         UpdateAmmo();
         UpdateObjective();
+        UpdateKeys();
         UpdatePrompt();
         UpdateMessage();
         UpdateCrosshair();
@@ -214,6 +216,14 @@ public class GameHUD : MonoBehaviour
                 if (blueprintSlots[i] != null)
                     blueprintSlots[i].color = i < inventory.Blueprints ? slotFullColor : slotEmptyColor;
         }
+    }
+
+    void UpdateKeys()
+    {
+        if (keysText == null || inventory == null) return;
+        string k = inventory.KeysText;
+        keysText.gameObject.SetActive(!string.IsNullOrEmpty(k));
+        keysText.text = k;
     }
 
     // ------------------------------------------------------------------ prompt, message

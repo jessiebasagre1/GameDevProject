@@ -13,6 +13,7 @@ public class PlayerInteract : MonoBehaviour
     PlayerInventory inventory;
 
     InteractiveDoor door;
+    InteractiveDrawer drawer;
     WorldPickup pickup;
     Workbench bench;
     Workbench buildingBench;     // the bench being used right now
@@ -40,7 +41,7 @@ public class PlayerInteract : MonoBehaviour
 
         if (messageTimer > 0f) messageTimer -= Time.deltaTime;
 
-        door = null; pickup = null; bench = null;
+        door = null; drawer = null; pickup = null; bench = null;
 
         if (hiding != null && hiding.IsHidden)    // E is used to come out while hiding
         {
@@ -52,18 +53,22 @@ public class PlayerInteract : MonoBehaviour
                             interactDistance, ~0, QueryTriggerInteraction.Ignore))
         {
             door = hit.collider.GetComponentInParent<InteractiveDoor>();
+            drawer = hit.collider.GetComponentInParent<InteractiveDrawer>();
             pickup = hit.collider.GetComponentInParent<WorldPickup>();
             bench = hit.collider.GetComponentInParent<Workbench>();
         }
 
         if (door != null && Input.GetKeyDown(interactKey))
         {
-            if (!door.Toggle(transform))
+            if (!door.Toggle(transform, inventory))
             {
-                message = "It's locked.";
-                messageTimer = 1.5f;
+                message = door.LockedMessage;
+                messageTimer = 2f;
             }
         }
+
+        if (drawer != null && Input.GetKeyDown(interactKey))
+            drawer.Toggle();
 
         if (pickup != null && inventory != null && Input.GetKeyDown(interactKey))
             pickup.Collect(inventory);
@@ -126,7 +131,13 @@ public class PlayerInteract : MonoBehaviour
         get
         {
             if (messageTimer > 0f) return message;
-            if (door != null) return "Press " + interactKey + (door.IsOpen ? " to close" : " to open");
+            if (door != null)
+            {
+                if (door.IsOpen) return "Press " + interactKey + " to close";
+                if (door.locked) return door.CanUnlockWith(inventory) ? "Press " + interactKey + " to unlock" : "Locked";
+                return "Press " + interactKey + " to open";
+            }
+            if (drawer != null) return "Press " + interactKey + (drawer.IsOpen ? " to close the drawer" : " to open the drawer");
             if (pickup != null) return "Press " + interactKey + " to pick up " + pickup.itemName;
             if (bench != null && inventory != null && !inventory.HasShotgun)
             {

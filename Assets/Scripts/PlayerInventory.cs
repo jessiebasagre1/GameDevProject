@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 // Put this on the Player cylinder. Tracks blueprints and shells, builds the shotgun, and draws a simple HUD.
@@ -26,6 +27,9 @@ public class PlayerInventory : MonoBehaviour
     public int Shells { get; private set; }
     public bool HasShotgun { get; private set; }
     public bool HasAllBlueprints { get { return Blueprints >= blueprintsNeeded; } }
+
+    // keys the player is carrying: id -> name shown on screen
+    readonly Dictionary<string, string> keys = new Dictionary<string, string>();
 
     MonsterHealth monster;
     PlayerHiding hiding;
@@ -114,6 +118,9 @@ public class PlayerInventory : MonoBehaviour
 
         GUI.Label(new Rect(20f, 16f, 600f, 30f), objective, smallStyle);
 
+        string keyLine = KeysText;
+        if (keyLine != null) GUI.Label(new Rect(20f, 46f, 600f, 30f), keyLine, smallStyle);
+
         // ammo (bottom-right)
         if (HasShotgun && shotgun != null)
         {
@@ -178,4 +185,29 @@ public class PlayerInventory : MonoBehaviour
     // the Canvas HUD reads these
     public string CurrentMessage { get { return message; } }
     public float MessageTimeLeft { get { return messageTimer; } }
+
+    // ---------- keys ----------
+
+    public void AddKey(string id, string displayName)
+    {
+        if (string.IsNullOrEmpty(id)) id = "Key";
+        keys[id] = string.IsNullOrEmpty(displayName) ? id : displayName;
+        ShowMessage("Picked up the " + keys[id]);
+    }
+
+    public bool HasKey(string id)
+    {
+        return !string.IsNullOrEmpty(id) && keys.ContainsKey(id);
+    }
+
+    public void UseKey(string id)
+    {
+        keys.Remove(id);
+    }
+
+    // e.g. "KEYS: Storage Room Key"  (null when the player has none)
+    public string KeysText
+    {
+        get { return keys.Count == 0 ? null : "KEYS: " + string.Join(", ", keys.Values); }
+    }
 }

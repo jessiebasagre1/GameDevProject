@@ -4,11 +4,13 @@ using UnityEngine;
 // It needs a normal (NOT trigger) Collider so the player can look at it. Press E to pick it up.
 public class WorldPickup : MonoBehaviour
 {
-    public enum Kind { Blueprint, Shells }
+    public enum Kind { Blueprint, Shells, Key }
 
     public Kind kind = Kind.Blueprint;
     public int amount = 1;
     public string itemName = "Shotgun Blueprint";   // shown in the prompt: "Press E to pick up ..."
+    [Tooltip("Kind = Key only: a door with the same Required Key Id opens with this key")]
+    public string keyId = "Key";
 
     [Header("Sound (optional)")]
     public AudioClip pickupSound;
@@ -24,11 +26,11 @@ public class WorldPickup : MonoBehaviour
     public Animator animator;
     public float collectAnimationTime = 0.7f;
 
-    Vector3 startPos;
+    Vector3 startLocalPos;
 
     void Start()
     {
-        startPos = transform.position;
+        startLocalPos = transform.localPosition;
         if (animator == null) animator = GetComponentInChildren<Animator>();
         if (animator != null) spinAndBob = false;     // the Float animation already spins and bobs
     }
@@ -37,7 +39,7 @@ public class WorldPickup : MonoBehaviour
     {
         if (!spinAndBob) return;
         transform.Rotate(0f, spinSpeed * Time.deltaTime, 0f, Space.World);
-        transform.position = startPos + Vector3.up * (Mathf.Sin(Time.time * 2f) * bobHeight);
+        transform.localPosition = startLocalPos + Vector3.up * (Mathf.Sin(Time.time * 2f) * bobHeight);
     }
 
     // called by PlayerInteract
@@ -47,6 +49,7 @@ public class WorldPickup : MonoBehaviour
         {
             case Kind.Blueprint: inventory.AddBlueprint(amount); break;
             case Kind.Shells: inventory.AddShells(amount); break;
+            case Kind.Key: inventory.AddKey(keyId, itemName); break;
         }
 
         if (pickupSound != null)

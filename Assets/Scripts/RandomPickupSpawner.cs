@@ -17,6 +17,8 @@ public class RandomPickupSpawner : MonoBehaviour
     public Transform[] spawnPoints;
     [Tooltip("Also turn each pickup by a random angle (they face the point's direction otherwise)")]
     public bool randomYaw = false;
+    [Tooltip("Make each pickup a child of its spawn point. Tick this for keys placed in drawers, so the key slides out with the drawer.")]
+    public bool parentToSpawnPoint = false;
 
     [Header("Testing")]
     [Tooltip("Tick to get the SAME positions every time, handy while testing")]
@@ -70,7 +72,8 @@ public class RandomPickupSpawner : MonoBehaviour
             Quaternion rotation = points[i].rotation;
             if (randomYaw) rotation *= Quaternion.Euler(0f, rng.Next(360), 0f);
 
-            spawned.Add(Instantiate(prefab, points[i].position, rotation, transform));
+            Transform parent = parentToSpawnPoint ? points[i] : transform;
+            spawned.Add(Instantiate(prefab, points[i].position, rotation, parent));
         }
 
         if (count > points.Count)
@@ -102,6 +105,17 @@ public class RandomPickupSpawner : MonoBehaviour
     }
 
     // ---------------------------------------------------------------- editor helpers (the three-dot menu on this component)
+
+    // fills the array with every object in the scene named "KeySlot..." (one in each cabinet drawer)
+    [ContextMenu("Find All Key Slots in the Scene")]
+    void FindKeySlots()
+    {
+        List<Transform> list = new List<Transform>();
+        foreach (Transform t in FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            if (t.name.StartsWith("KeySlot")) list.Add(t);
+        spawnPoints = list.ToArray();
+        Debug.Log("RandomPickupSpawner: found " + spawnPoints.Length + " key slot(s).", this);
+    }
 
     [ContextMenu("Use All Child Objects as Spawn Points")]
     void UseChildrenAsSpawnPoints()

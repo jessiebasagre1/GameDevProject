@@ -17,6 +17,12 @@ public class InteractiveDoor : MonoBehaviour
     public bool swingAwayFromOpener = true;
     public float smoothTime = 0.25f;     // lower = faster swing
     public bool locked;
+    [Tooltip("The Key Id of the key that unlocks this door (the same id as on the key's WorldPickup). Leave empty if only a script can unlock it.")]
+    public string requiredKeyId = "";
+    [Tooltip("Shown to the player: \"It's locked. You need the ...\"")]
+    public string requiredKeyName = "";
+    [Tooltip("The key is used up when it unlocks the door")]
+    public bool consumeKey = true;
     [Tooltip("Optional: a NavMesh Obstacle (Carve ON) in the doorway. It blocks the monster while the door is locked.")]
     public NavMeshObstacle lockObstacle;
 
@@ -29,6 +35,7 @@ public class InteractiveDoor : MonoBehaviour
     public AudioClip openSound;
     public AudioClip closeSound;
     public AudioClip lockedSound;
+    public AudioClip unlockSound;
     [Range(0f, 1f)] public float soundVolume = 1f;
 
     public bool IsOpen { get; private set; }
@@ -83,20 +90,43 @@ public class InteractiveDoor : MonoBehaviour
         }
     }
 
+    // set when Toggle returns false, so the player is told why
+    public string LockedMessage { get; private set; }
+
+    public bool CanUnlockWith(PlayerInventory inventory)
+    {
+        return locked && inventory != null && !string.IsNullOrEmpty(requiredKeyId) && inventory.HasKey(requiredKeyId);
+    }
+
     // ---- called by PlayerInteract ----
-    // returns false if the door is locked
-    public bool Toggle(Transform opener)
+    // returns false if the door is locked and the player has no matching key
+    public bool Toggle(Transform opener, PlayerInventory inventory = null)
     {
         if (IsOpen)
         {
             Close();
             return true;
         }
+
         if (locked)
         {
-            Play(lockedSound);
-            return false;
+            if (CanUnlockWith(inventory))
+            {
+                if (consumeKey) inventory.UseKey(requiredKeyId);
+                Unlock();
+                Play(unlockSound);
+                inventory.ShowMessage("Unlocked.", 2f);
+            }
+            else
+            {
+                Play(lockedSound);
+                LockedMessage = !string.IsNullOrEmpty(requiredKeyId)
+                    ? "It's locked. You need the " + (string.IsNullOrEmpty(requiredKeyName) ? "key" : requiredKeyName) + "."
+                    : "It's locked.";
+                return false;
+            }
         }
+
         Open(opener.position);
         return true;
     }

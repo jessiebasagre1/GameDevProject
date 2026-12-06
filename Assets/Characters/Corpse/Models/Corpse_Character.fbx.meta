@@ -3,7 +3,32 @@ guid: f5a1feb8ba8b60249a01f938b3250fc3
 ModelImporter:
   serializedVersion: 24200
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Corpse_Eye_Mat
+    second: {fileID: 2100000, guid: 3e1e8fc67ddc3974a83a90cfe4442ca6, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Corpse_Gown_Mat
+    second: {fileID: 2100000, guid: d26227ca333ea2d45b29fb5497592aa0, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Corpse_Hair_Mat
+    second: {fileID: 2100000, guid: 7008caa9ccd75a34494949797b24f9ab, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Corpse_Skin_Mat
+    second: {fileID: 2100000, guid: 383b5e03e78bf5d4296e45f6a2b9c090, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Corpse_Teeth_Mat
+    second: {fileID: 2100000, guid: 08df547d3c372134cbd4bc252d1d6da5, type: 2}
   materials:
     materialImportMode: 0
     materialName: 0

@@ -247,6 +247,9 @@ public static class HorrorUIBuilder
             slots[i].raycastTarget = false;
         }
 
+        TextMeshProUGUI keys = CreateHudText(root, "KeysText", "KEYS: Storage Room Key", 24f, FontStyles.Normal, new Color(1f, 0.85f, 0.4f, 1f),
+            TL, TL, new Vector2(40f, -170f), new Vector2(900f, 34f), TextAlignmentOptions.Left);
+
         // ---- health (bottom-left)
         RectTransform healthPanel = CreateAnchoredRect("HealthPanel", root, BL, BL, new Vector2(40f, 40f), new Vector2(440f, 70f));
         CreateHudText(healthPanel, "Label", "HEALTH", 22f, FontStyles.Normal, softWhite,
@@ -298,6 +301,7 @@ public static class HorrorUIBuilder
         hud.objectiveText = objective;
         hud.blueprintPanel = bpPanel.gameObject;
         hud.blueprintSlots = slots;
+        hud.keysText = keys;
         hud.promptText = prompt;
         hud.buildBar = buildBarRect.gameObject;
         hud.buildFill = buildFill;
