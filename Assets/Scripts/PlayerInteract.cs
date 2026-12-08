@@ -17,6 +17,7 @@ public class PlayerInteract : MonoBehaviour
     WorldPickup pickup;
     Workbench bench;
     Workbench buildingBench;     // the bench being used right now
+    IInteractable other;         // generator, elevator buttons, SimpleInteractable...
 
     string message;
     float messageTimer;
@@ -41,7 +42,7 @@ public class PlayerInteract : MonoBehaviour
 
         if (messageTimer > 0f) messageTimer -= Time.deltaTime;
 
-        door = null; drawer = null; pickup = null; bench = null;
+        door = null; drawer = null; pickup = null; bench = null; other = null;
 
         if (hiding != null && hiding.IsHidden)    // E is used to come out while hiding
         {
@@ -56,6 +57,7 @@ public class PlayerInteract : MonoBehaviour
             drawer = hit.collider.GetComponentInParent<InteractiveDrawer>();
             pickup = hit.collider.GetComponentInParent<WorldPickup>();
             bench = hit.collider.GetComponentInParent<Workbench>();
+            other = hit.collider.GetComponentInParent<IInteractable>();
         }
 
         if (door != null && Input.GetKeyDown(interactKey))
@@ -72,6 +74,9 @@ public class PlayerInteract : MonoBehaviour
 
         if (pickup != null && inventory != null && Input.GetKeyDown(interactKey))
             pickup.Collect(inventory);
+
+        if (other != null && inventory != null && Input.GetKeyDown(interactKey))
+            other.Interact(inventory);
 
         // workbench: keep holding the key to build
         if (bench != null && inventory != null && bench.CanBuild(inventory) && Input.GetKey(interactKey))
@@ -139,6 +144,11 @@ public class PlayerInteract : MonoBehaviour
             }
             if (drawer != null) return "Press " + interactKey + (drawer.IsOpen ? " to close the drawer" : " to open the drawer");
             if (pickup != null) return "Press " + interactKey + " to pick up " + pickup.itemName;
+            if (other != null)
+            {
+                string p = other.GetPrompt(inventory, interactKey);
+                if (!string.IsNullOrEmpty(p)) return p;
+            }
             if (bench != null && inventory != null && !inventory.HasShotgun)
             {
                 if (!inventory.HasAllBlueprints)

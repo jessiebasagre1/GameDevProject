@@ -22,6 +22,8 @@ public class PlayerInventory : MonoBehaviour
     [Tooltip("Optional: use your own crosshair image instead of the lines")]
     public Texture2D crosshairTexture;
     public float crosshairTextureSize = 48f;
+    [Tooltip("Before the shotgun is built, the crosshair is just a small dot this many pixels wide (0 = no dot)")]
+    public float dotSize = 5f;
 
     public int Blueprints { get; private set; }
     public int Shells { get; private set; }
@@ -33,6 +35,7 @@ public class PlayerInventory : MonoBehaviour
 
     MonsterHealth monster;
     PlayerHiding hiding;
+    PlayerInteract interact;
     PlayerHealth health;
     string message;
     float messageTimer;
@@ -43,6 +46,7 @@ public class PlayerInventory : MonoBehaviour
         Shells = startingShells;
         monster = FindFirstObjectByType<MonsterHealth>();
         hiding = GetComponent<PlayerHiding>();
+        interact = GetComponent<PlayerInteract>();
         health = GetComponent<PlayerHealth>();
     }
 
@@ -140,10 +144,17 @@ public class PlayerInventory : MonoBehaviour
 
     void DrawCrosshair()
     {
-        if (!showCrosshair || !HasShotgun || shotgun == null) return;
+        if (!showCrosshair) return;
         if (Time.timeScale == 0f) return;                        // hidden while paused
         if (hiding != null && hiding.IsHidden) return;
         if (health != null && health.isDead) return;
+
+        // no shotgun yet: just a dot in the middle of the screen
+        if (!HasShotgun || shotgun == null)
+        {
+            DrawDot();
+            return;
+        }
 
         Color c = crosshairColor;
         if (shotgun.IsReloading) c.a *= 0.35f;                 // dimmed while reloading
@@ -209,5 +220,17 @@ public class PlayerInventory : MonoBehaviour
     public string KeysText
     {
         get { return keys.Count == 0 ? null : "KEYS: " + string.Join(", ", keys.Values); }
+    }
+
+    // a small dot; it grows and turns warm yellow when you are looking at something you can use
+    void DrawDot()
+    {
+        if (dotSize <= 0f) return;
+
+        bool canUse = interact != null && !string.IsNullOrEmpty(interact.CurrentPrompt);
+        float size = canUse ? dotSize * 1.8f : dotSize;
+        Color c = canUse ? new Color(1f, 0.85f, 0.4f, 1f) : crosshairColor;
+
+        DrawBar(Screen.width / 2f - size / 2f, Screen.height / 2f - size / 2f, size, size, c);
     }
 }

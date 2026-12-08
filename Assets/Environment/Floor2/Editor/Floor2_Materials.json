@@ -1,0 +1,460 @@
+{
+ "items": [
+  {
+   "name": "F2_Wall",
+   "tex": 1,
+   "nonorm": 0,
+   "alpha": 0,
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "smooth": 0.12,
+   "metal": 0.0,
+   "emis": [
+    0,
+    0,
+    0
+   ],
+   "emisS": 0.0
+  },
+  {
+   "name": "F2_Floor",
+   "tex": 1,
+   "nonorm": 0,
+   "alpha": 0,
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "smooth": 0.35,
+   "metal": 0.0,
+   "emis": [
+    0,
+    0,
+    0
+   ],
+   "emisS": 0.0
+  },
+  {
+   "name": "F2_Ceiling",
+   "tex": 1,
+   "nonorm": 0,
+   "alpha": 0,
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "smooth": 0.08,
+   "metal": 0.0,
+   "emis": [
+    0,
+    0,
+    0
+   ],
+   "emisS": 0.0
+  },
+  {
+   "name": "F2_Metal",
+   "tex": 1,
+   "nonorm": 0,
+   "alpha": 0,
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "smooth": 0.45,
+   "metal": 0.55,
+   "emis": [
+    0,
+    0,
+    0
+   ],
+   "emisS": 0.0
+  },
+  {
+   "name": "F2_Wood",
+   "tex": 1,
+   "nonorm": 0,
+   "alpha": 0,
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "smooth": 0.3,
+   "metal": 0.0,
+   "emis": [
+    0,
+    0,
+    0
+   ],
+   "emisS": 0.0
+  },
+  {
+   "name": "F2_Fabric",
+   "tex": 1,
+   "nonorm": 0,
+   "alpha": 0,
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "smooth": 0.08,
+   "metal": 0.0,
+   "emis": [
+    0,
+    0,
+    0
+   ],
+   "emisS": 0.0
+  },
+  {
+   "name": "F2_Door",
+   "tex": 1,
+   "nonorm": 0,
+   "alpha": 0,
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "smooth": 0.22,
+   "metal": 0.0,
+   "emis": [
+    0,
+    0,
+    0
+   ],
+   "emisS": 0.0
+  },
+  {
+   "name": "F2_Concrete",
+   "tex": 1,
+   "nonorm": 0,
+   "alpha": 0,
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "smooth": 0.1,
+   "metal": 0.0,
+   "emis": [
+    0,
+    0,
+    0
+   ],
+   "emisS": 0.0
+  },
+  {
+   "name": "F2_Steel",
+   "tex": 1,
+   "nonorm": 0,
+   "alpha": 0,
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "smooth": 0.6,
+   "metal": 0.8,
+   "emis": [
+    0,
+    0,
+    0
+   ],
+   "emisS": 0.0
+  },
+  {
+   "name": "F2_GenPaint",
+   "tex": 1,
+   "nonorm": 0,
+   "alpha": 0,
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "smooth": 0.4,
+   "metal": 0.35,
+   "emis": [
+    0,
+    0,
+    0
+   ],
+   "emisS": 0.0
+  },
+  {
+   "name": "F2_RedPaint",
+   "tex": 1,
+   "nonorm": 0,
+   "alpha": 0,
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "smooth": 0.45,
+   "metal": 0.25,
+   "emis": [
+    0,
+    0,
+    0
+   ],
+   "emisS": 0.0
+  },
+  {
+   "name": "Decal_Blood",
+   "tex": 1,
+   "nonorm": 1,
+   "alpha": 1,
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "smooth": 0.7,
+   "metal": 0.0,
+   "emis": [
+    0,
+    0,
+    0
+   ],
+   "emisS": 0.0
+  },
+  {
+   "name": "F2_Lamp",
+   "tex": 0,
+   "nonorm": 0,
+   "alpha": 0,
+   "color": [
+    1.0,
+    0.93,
+    0.75
+   ],
+   "smooth": 0.2,
+   "metal": 0.0,
+   "emis": [
+    1.0,
+    0.88,
+    0.6
+   ],
+   "emisS": 2.5
+  },
+  {
+   "name": "F2_LampDead",
+   "tex": 0,
+   "nonorm": 0,
+   "alpha": 0,
+   "color": [
+    0.14,
+    0.14,
+    0.12
+   ],
+   "smooth": 0.4,
+   "metal": 0.0,
+   "emis": [
+    0,
+    0,
+    0
+   ],
+   "emisS": 0.0
+  },
+  {
+   "name": "F2_Rubber",
+   "tex": 0,
+   "nonorm": 0,
+   "alpha": 0,
+   "color": [
+    0.03,
+    0.03,
+    0.03
+   ],
+   "smooth": 0.25,
+   "metal": 0.0,
+   "emis": [
+    0,
+    0,
+    0
+   ],
+   "emisS": 0.0
+  },
+  {
+   "name": "F2_Glass",
+   "tex": 0,
+   "nonorm": 0,
+   "alpha": 0,
+   "color": [
+    0.2,
+    0.27,
+    0.28
+   ],
+   "smooth": 0.92,
+   "metal": 0.0,
+   "emis": [
+    0,
+    0,
+    0
+   ],
+   "emisS": 0.0
+  },
+  {
+   "name": "F2_Paper",
+   "tex": 0,
+   "nonorm": 0,
+   "alpha": 0,
+   "color": [
+    0.72,
+    0.68,
+    0.56
+   ],
+   "smooth": 0.08,
+   "metal": 0.0,
+   "emis": [
+    0,
+    0,
+    0
+   ],
+   "emisS": 0.0
+  },
+  {
+   "name": "F2_Brass",
+   "tex": 0,
+   "nonorm": 0,
+   "alpha": 0,
+   "color": [
+    0.62,
+    0.46,
+    0.14
+   ],
+   "smooth": 0.55,
+   "metal": 0.9,
+   "emis": [
+    0,
+    0,
+    0
+   ],
+   "emisS": 0.0
+  },
+  {
+   "name": "F2_Ceramic",
+   "tex": 0,
+   "nonorm": 0,
+   "alpha": 0,
+   "color": [
+    0.78,
+    0.76,
+    0.68
+   ],
+   "smooth": 0.55,
+   "metal": 0.0,
+   "emis": [
+    0,
+    0,
+    0
+   ],
+   "emisS": 0.0
+  },
+  {
+   "name": "F2_ButtonLit",
+   "tex": 0,
+   "nonorm": 0,
+   "alpha": 0,
+   "color": [
+    0.9,
+    0.55,
+    0.1
+   ],
+   "smooth": 0.4,
+   "metal": 0.0,
+   "emis": [
+    1.0,
+    0.55,
+    0.1
+   ],
+   "emisS": 1.5
+  },
+  {
+   "name": "F2_LampRed",
+   "tex": 0,
+   "nonorm": 0,
+   "alpha": 0,
+   "color": [
+    0.8,
+    0.05,
+    0.04
+   ],
+   "smooth": 0.4,
+   "metal": 0.0,
+   "emis": [
+    0.9,
+    0.05,
+    0.03
+   ],
+   "emisS": 1.0
+  },
+  {
+   "name": "F2_Dark",
+   "tex": 0,
+   "nonorm": 0,
+   "alpha": 0,
+   "color": [
+    0.015,
+    0.015,
+    0.015
+   ],
+   "smooth": 0.1,
+   "metal": 0.0,
+   "emis": [
+    0,
+    0,
+    0
+   ],
+   "emisS": 0.0
+  },
+  {
+   "name": "F2_Plastic",
+   "tex": 0,
+   "nonorm": 0,
+   "alpha": 0,
+   "color": [
+    0.72,
+    0.66,
+    0.4
+   ],
+   "smooth": 0.5,
+   "metal": 0.0,
+   "emis": [
+    0,
+    0,
+    0
+   ],
+   "emisS": 0.0
+  },
+  {
+   "name": "F2_BloodLiquid",
+   "tex": 0,
+   "nonorm": 0,
+   "alpha": 0,
+   "color": [
+    0.16,
+    0.008,
+    0.008
+   ],
+   "smooth": 0.92,
+   "metal": 0.0,
+   "emis": [
+    0,
+    0,
+    0
+   ],
+   "emisS": 0.0
+  }
+ ]
+}
