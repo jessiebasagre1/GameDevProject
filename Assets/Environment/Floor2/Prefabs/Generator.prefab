@@ -40,7 +40,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 662683162058843476}
-  m_Mesh: {fileID: 7021813791825134983, guid: 86e250cb62f4db04fa0e1bb7cc8e848d, type: 3}
+  m_Mesh: {fileID: 7021813791825134983, guid: ec1c8b64c2ddc9845844484c3ecf186c, type: 3}
 --- !u!23 &1187970908431501798
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -132,7 +132,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 739905451496686152}
-  m_Mesh: {fileID: 2755875443983957295, guid: 86e250cb62f4db04fa0e1bb7cc8e848d, type: 3}
+  m_Mesh: {fileID: 2755875443983957295, guid: ec1c8b64c2ddc9845844484c3ecf186c, type: 3}
 --- !u!23 &968273667544965734
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -223,7 +223,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7146555611259759246}
-  m_Mesh: {fileID: -5760853891037974027, guid: 86e250cb62f4db04fa0e1bb7cc8e848d, type: 3}
+  m_Mesh: {fileID: -5760853891037974027, guid: ec1c8b64c2ddc9845844484c3ecf186c, type: 3}
 --- !u!23 &1773479416968583843
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -299,7 +299,7 @@ MeshCollider:
   serializedVersion: 5
   m_Convex: 0
   m_CookingOptions: 30
-  m_Mesh: {fileID: -5760853891037974027, guid: 86e250cb62f4db04fa0e1bb7cc8e848d, type: 3}
+  m_Mesh: {fileID: -5760853891037974027, guid: ec1c8b64c2ddc9845844484c3ecf186c, type: 3}
 --- !u!1 &8007620436977588949
 GameObject:
   m_ObjectHideFlags: 0
@@ -351,6 +351,7 @@ MonoBehaviour:
   fuelName: Fuel Can
   crankTime: 3
   sputterTime: 1.2
+  pourTime: 4
   makeNoise: 1
   startNoiseRadius: 45
   runningNoiseRadius: 28
@@ -371,6 +372,7 @@ MonoBehaviour:
   lampOffColor: {r: 0.9, g: 0.05, b: 0.04, a: 1}
   lampOnColor: {r: 0.1, g: 1, b: 0.2, a: 1}
   insertSound: {fileID: 0}
+  pourLoop: {fileID: 0}
   fuelSound: {fileID: 0}
   failSound: {fileID: 0}
   crankSound: {fileID: 0}
@@ -452,7 +454,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8123019196449341449}
-  m_Mesh: {fileID: -1631213492900190258, guid: 86e250cb62f4db04fa0e1bb7cc8e848d, type: 3}
+  m_Mesh: {fileID: -1631213492900190258, guid: ec1c8b64c2ddc9845844484c3ecf186c, type: 3}
 --- !u!23 &8477262974351254520
 MeshRenderer:
   m_ObjectHideFlags: 0

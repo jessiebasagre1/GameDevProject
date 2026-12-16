@@ -1,6 +1,7 @@
 using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 // Put this on an empty "MenuManager" object in the MainMenu scene and hook the buttons' OnClick events to the methods below.
 public class MainMenu : MonoBehaviour
@@ -11,7 +12,11 @@ public class MainMenu : MonoBehaviour
     [Header("Panels")]
     public GameObject mainPanel;          // Play / Options / Quit
     public GameObject difficultyPanel;    // Easy / Normal / Difficult / Back
-    public GameObject optionsPanel;       // volume slider / Back
+    public GameObject optionsPanel;       // volume slider / graphics / Back (opened by the Settings button)
+
+    [Header("Settings (optional)")]
+    [Tooltip("The volume slider inside the options panel. It is set to the current volume so it never shows a wrong value.")]
+    public Slider volumeSlider;
 
     [Header("Fade to black (optional)")]
     public CanvasGroup fadeOverlay;       // full-screen black Image with a CanvasGroup, alpha 0
@@ -26,6 +31,7 @@ public class MainMenu : MonoBehaviour
         Cursor.visible = true;
 
         ShowOnly(mainPanel);
+        if (volumeSlider != null) volumeSlider.SetValueWithoutNotify(AudioListener.volume);
         if (fadeOverlay != null)
         {
             fadeOverlay.alpha = 0f;
@@ -43,9 +49,11 @@ public class MainMenu : MonoBehaviour
     // ---- panel buttons ----
     public void PlayGame() { OpenDifficulty(); }           // the Play button
     public void OpenDifficulty() { ShowOnly(difficultyPanel); }
-    public void OpenOptions() { ShowOnly(optionsPanel); }
+    public void OpenOptions() { ShowOnly(optionsPanel); }       // the Settings button
+    public void OpenSettings() { OpenOptions(); }                // same thing, in case you prefer this name
     public void BackToMain() { ShowOnly(mainPanel); }
     public void CloseOptions() { ShowOnly(mainPanel); }
+    public void CloseSettings() { CloseOptions(); }
 
     // ---- difficulty buttons ----
     public void PlayEasy() { StartGame(Difficulty.Easy); }

@@ -82,8 +82,9 @@ public class FPSPlayer : MonoBehaviour
 
     void Look()
     {
-        float mx = Input.GetAxis("Mouse X") * mouseSensitivity;
-        float my = Input.GetAxis("Mouse Y") * mouseSensitivity;
+        float sens = mouseSensitivity * SensitivitySettings.Multiplier;   // the player's Settings slider scales your Inspector value
+        float mx = Input.GetAxis("Mouse X") * sens;
+        float my = Input.GetAxis("Mouse Y") * sens;
 
         if (limitLook)
         {

@@ -32,6 +32,17 @@ public class PlayerHealth : MonoBehaviour
         if (CurrentHealth <= 0) Die();
     }
 
+    public bool IsFullHealth { get { return CurrentHealth >= maxHealth; } }
+
+    // used by health kits. Returns how much health was really restored.
+    public int Heal(int amount)
+    {
+        if (isDead || amount <= 0) return 0;
+        int before = CurrentHealth;
+        CurrentHealth = Mathf.Min(CurrentHealth + amount, maxHealth);
+        return CurrentHealth - before;
+    }
+
     void Die()
     {
         isDead = true;

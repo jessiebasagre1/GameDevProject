@@ -6,7 +6,7 @@ using UnityEngine.Events;
 // install them (press E at the generator) and start it. Starting is LOUD: the monster hears it.
 // When it runs it powers the elevator(s), unlocks doors and switches lights on.
 // The builder tool (Tools > Horror Floor 2 > 2 - Build Prefabs) puts this on the Generator prefab for you.
-public class Generator : MonoBehaviour, IInteractable
+public class Generator : MonoBehaviour, IHoldInteractable
 {
     [Header("Items the player must find (Key Id = the Key Id on each item's WorldPickup)")]
     public string fuseKeyId = "Fuse";
@@ -19,6 +19,10 @@ public class Generator : MonoBehaviour, IInteractable
     public float crankTime = 3f;
     [Tooltip("Seconds the lights sputter before the power stays on")]
     public float sputterTime = 1.2f;
+
+    [Header("Pouring the fuel (hold the key)")]
+    [Tooltip("Seconds the player must hold E to empty the can. If they stop, the progress is kept.")]
+    public float pourTime = 4f;
 
     [Header("Noise (the monster hears it)")]
     public bool makeNoise = true;
@@ -53,6 +57,9 @@ public class Generator : MonoBehaviour, IInteractable
 
     [Header("Sounds (optional)")]
     public AudioClip insertSound;
+    [Tooltip("Looped while the fuel is being poured")]
+    public AudioClip pourLoop;
+    [Tooltip("Played once when the can is empty")]
     public AudioClip fuelSound;
     public AudioClip failSound;
     public AudioClip crankSound;
@@ -65,7 +72,9 @@ public class Generator : MonoBehaviour, IInteractable
     public bool IsStarting { get; private set; }
     public bool IsRunning { get; private set; }
 
-    AudioSource sfx, loop;
+    AudioSource sfx, loop, pourSrc;
+    float pourProgress, lastTick;
+    bool pouring;
     Vector3 vibrateBase;
     float vibeScale;
     MaterialPropertyBlock block;
@@ -77,6 +86,9 @@ public class Generator : MonoBehaviour, IInteractable
         loop = gameObject.AddComponent<AudioSource>();
         loop.playOnAwake = false; loop.loop = true; loop.spatialBlend = 1f; loop.minDistance = 2f; loop.maxDistance = 30f;
 
+        pourSrc = gameObject.AddComponent<AudioSource>();
+        pourSrc.playOnAwake = false; pourSrc.loop = true; pourSrc.spatialBlend = 1f; pourSrc.minDistance = 2f; pourSrc.maxDistance = 15f;
+
         if (vibrate != null) vibrateBase = vibrate.localPosition;
         if (fuseVisual != null) fuseVisual.SetActive(false);
         if (fuelVisual != null) fuelVisual.SetActive(false);
@@ -86,11 +98,12 @@ public class Generator : MonoBehaviour, IInteractable
 
     void Update()
     {
+        if (pouring && Time.time - lastTick > 0.25f) StopPour();      // safety: the key was released without HoldEnd
         if (vibrate != null && vibeScale > 0f)
             vibrate.localPosition = vibrateBase + Random.insideUnitSphere * (vibrateAmount * vibeScale);
     }
 
-    // ---------- IInteractable ----------
+    // ---------- IInteractable / IHoldInteractable ----------
 
     public string GetPrompt(PlayerInventory inv, KeyCode key)
     {
@@ -98,10 +111,57 @@ public class Generator : MonoBehaviour, IInteractable
         if (inv != null)
         {
             if (!HasFuse && inv.HasKey(fuseKeyId)) return "Press " + key + " to install the " + fuseName;
-            if (!HasFuel && inv.HasKey(fuelKeyId)) return "Press " + key + " to pour in the " + fuelName;
+            if (HasFuse && !HasFuel && inv.HasKey(fuelKeyId))
+            {
+                int pct = Mathf.RoundToInt(HoldProgress01 * 100f);
+                if (pouring) return "Pouring fuel... " + pct + "%";
+                return pourProgress > 0f ? "Hold " + key + " to keep pouring (" + pct + "%)" : "Hold " + key + " to pour in the " + fuelName;
+            }
         }
         if (HasFuse && HasFuel) return "Press " + key + " to start the generator";
         return MissingText();
+    }
+
+    // true while the player should HOLD the key (pouring the fuel)
+    public bool WantsHold(PlayerInventory inv)
+    {
+        return inv != null && !IsStarting && !IsRunning && HasFuse && !HasFuel && inv.HasKey(fuelKeyId);
+    }
+
+    public float HoldProgress01
+    {
+        get { return HasFuel ? 1f : (pourTime > 0f ? Mathf.Clamp01(pourProgress / pourTime) : 0f); }
+    }
+
+    public void HoldTick(PlayerInventory inv, float dt)
+    {
+        if (!WantsHold(inv)) { StopPour(); return; }
+        lastTick = Time.time;
+        if (!pouring)
+        {
+            pouring = true;
+            if (fuelVisual != null) fuelVisual.SetActive(true);        // the can tips over beside the generator
+            if (pourLoop != null) { pourSrc.clip = pourLoop; pourSrc.volume = soundVolume; pourSrc.Play(); }
+        }
+        pourProgress += dt;
+        if (pourProgress >= pourTime)
+        {
+            inv.UseKey(fuelKeyId);
+            HasFuel = true;
+            StopPour();
+            Play(fuelSound);
+            inv.ShowMessage("The generator is full.");
+        }
+    }
+
+    // the player let go, looked away or walked off: the progress stays, they can continue later
+    public void HoldEnd() { StopPour(); }
+
+    void StopPour()
+    {
+        pouring = false;
+        if (pourSrc != null && pourSrc.isPlaying) pourSrc.Stop();
+        if (!HasFuel && fuelVisual != null) fuelVisual.SetActive(false);   // the can is still in the player's hands
     }
 
     public void Interact(PlayerInventory inv)
@@ -117,27 +177,18 @@ public class Generator : MonoBehaviour, IInteractable
             inv.ShowMessage(fuseName + " installed.");
             return;
         }
-        if (!HasFuel && inv.HasKey(fuelKeyId))
-        {
-            inv.UseKey(fuelKeyId);
-            HasFuel = true;
-            if (fuelVisual != null) fuelVisual.SetActive(true);
-            Play(fuelSound);
-            inv.ShowMessage("You pour the fuel into the generator.");
-            return;
-        }
         if (HasFuse && HasFuel)
         {
             StartCoroutine(StartUp(inv));
             return;
         }
+        if (HasFuse && !HasFuel && inv.HasKey(fuelKeyId)) return;          // the fuel is poured by HOLDING the key
         Play(failSound);
         inv.ShowMessage(MissingText());
     }
 
     string MissingText()
     {
-        if (!HasFuse && !HasFuel) return "The generator needs a " + fuseName.ToLower() + " and some fuel.";
         if (!HasFuse) return "The generator needs a " + fuseName.ToLower() + ".";
         return "The generator is out of fuel.";
     }

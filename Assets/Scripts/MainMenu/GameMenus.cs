@@ -5,7 +5,8 @@ using UnityEngine.UI;
 using TMPro;
 
 // Put this on an empty "GameMenus" object in the GAME scene (not in the main menu scene).
-// - Press Esc (or P) to pause: Resume / Restart / Main Menu / Quit, plus a volume slider.
+// - Press Esc (or P) to pause: Resume / Settings / Restart / Main Menu / Quit.
+//   The Settings page holds the volume slider and the graphics (Low / Medium / High) choice.
 // - When the player dies, a "YOU DIED" screen appears with Try Again / Main Menu.
 // It draws its own screens, so there is nothing else to set up.
 public class GameMenus : MonoBehaviour
@@ -37,12 +38,16 @@ public class GameMenus : MonoBehaviour
     public CanvasGroup deathPanel;       // needs a CanvasGroup so it can fade in
     public CanvasGroup victoryPanel;     // needs a CanvasGroup so it can fade in
     public CanvasGroup fadeOverlay;      // full-screen black, used when changing scene
-    public Slider volumeSlider;          // optional
+    public Slider volumeSlider;          // optional (put it on the settings page)
+    [Tooltip("Inside pausePanel: the object holding Resume / Settings / Restart / Main Menu / Quit")]
+    public GameObject pauseMainGroup;    // optional
+    [Tooltip("Inside pausePanel: the Settings page (volume slider + GraphicsOptionsUI + Back button)")]
+    public GameObject settingsPanel;     // optional
     public TMP_Text victorySubtitle;     // optional: text under "YOU SURVIVED"
 
     PlayerHealth health;
     FPSPlayer fps;
-    bool paused, loading;
+    bool paused, loading, settingsOpen;
     bool prevLook, prevMove;
     float deathTimer, screenFade;
     MonsterHealth[] monsters;
@@ -83,7 +88,10 @@ public class GameMenus : MonoBehaviour
         UpdateVictory();
 
         if (!victoryActive && (Input.GetKeyDown(pauseKey) || Input.GetKeyDown(pauseKeyAlt)))
-            SetPaused(!paused);
+        {
+            if (paused && settingsOpen) CloseSettings();     // Esc inside Settings goes back to the pause menu
+            else SetPaused(!paused);
+        }
     }
 
     // ------------------------------------------------------------------ victory
@@ -148,6 +156,8 @@ public class GameMenus : MonoBehaviour
     void SetPaused(bool value)
     {
         paused = value;
+        settingsOpen = false;                // always reopen on the main pause page
+        if (!value) SensitivitySettings.Save();
         Time.timeScale = value ? 0f : 1f;
         AudioListener.pause = value;
 
@@ -290,21 +300,45 @@ public class GameMenus : MonoBehaviour
 
         float w = 400f * s, h = 60f * s, gap = 16f * s;
         float x = (Screen.width - w) / 2f;
+
+        if (settingsOpen)
+        {
+            float sy = Screen.height * 0.5f - 190f * s;
+            GUI.Label(new Rect(0f, sy - 150f * s, Screen.width, 100f * s), "SETTINGS", titleStyle);
+
+            GUI.Label(new Rect(x, sy, w, 30f * s), "Volume", labelStyle);
+            AudioListener.volume = GUI.HorizontalSlider(new Rect(x, sy + 36f * s, w, 20f * s), AudioListener.volume, 0f, 1f);
+            sy += 90f * s;
+
+            float sens = SensitivitySettings.Multiplier;
+            GUI.Label(new Rect(x, sy, w, 30f * s), "Look Sensitivity: " + sens.ToString("0.00") + "x", labelStyle);
+            float newSens = GUI.HorizontalSlider(new Rect(x, sy + 36f * s, w, 20f * s), sens, SensitivitySettings.Min, SensitivitySettings.Max);
+            if (!Mathf.Approximately(newSens, sens)) SensitivitySettings.Set(newSens);
+            sy += 90f * s;
+
+            GUI.Label(new Rect(x, sy, w, 30f * s), "Graphics", labelStyle);
+            int level = (int)GraphicsQuality.Current;
+            int picked = GUI.Toolbar(new Rect(x, sy + 36f * s, w, 44f * s), level, new string[] { "Low", "Medium", "High" }, buttonStyle);
+            if (picked != level) GraphicsQuality.Set((GraphicsLevel)picked);
+            sy += 110f * s;
+
+            if (GUI.Button(new Rect(x, sy, w, h), "Back", buttonStyle)) CloseSettings();
+            return;
+        }
+
         float y = Screen.height * 0.5f - 170f * s;
 
         GUI.Label(new Rect(0f, y - 150f * s, Screen.width, 100f * s), "PAUSED", titleStyle);
 
         if (GUI.Button(new Rect(x, y, w, h), "Resume", buttonStyle)) SetPaused(false);
         y += h + gap;
+        if (GUI.Button(new Rect(x, y, w, h), "Settings", buttonStyle)) OpenSettings();
+        y += h + gap;
         if (GUI.Button(new Rect(x, y, w, h), "Restart", buttonStyle)) RestartLevel();
         y += h + gap;
         if (GUI.Button(new Rect(x, y, w, h), "Main Menu", buttonStyle)) GoToMainMenu();
         y += h + gap;
         if (GUI.Button(new Rect(x, y, w, h), "Quit Game", buttonStyle)) QuitGame();
-        y += h + gap * 1.5f;
-
-        GUI.Label(new Rect(x, y, w, 30f * s), "Volume", labelStyle);
-        AudioListener.volume = GUI.HorizontalSlider(new Rect(x, y + 36f * s, w, 20f * s), AudioListener.volume, 0f, 1f);
     }
 
     static void Overlay(Color c)
@@ -348,11 +382,21 @@ public class GameMenus : MonoBehaviour
         buttonStyle.focused.textColor = new Color(0.9f, 0.9f, 0.9f);
         buttonStyle.hover.textColor = Color.white;
         buttonStyle.active.textColor = Color.white;
+        buttonStyle.onNormal.background = texActive;       // the selected choice in the Graphics row
+        buttonStyle.onHover.background = texActive;
+        buttonStyle.onActive.background = texActive;
+        buttonStyle.onFocused.background = texActive;
+        buttonStyle.onNormal.textColor = Color.white;
+        buttonStyle.onHover.textColor = Color.white;
+        buttonStyle.onActive.textColor = Color.white;
+        buttonStyle.onFocused.textColor = Color.white;
     }
 
     // ------------------------------------------------------------------ Canvas UI
 
     public void Resume() { SetPaused(false); }
+    public void OpenSettings() { settingsOpen = true; }      // hook to the pause menu's Settings button
+    public void CloseSettings() { settingsOpen = false; SensitivitySettings.Save(); }    // hook to the Back button on the Settings page
 
     public void SetVolume(float value) { AudioListener.volume = value; }
 
@@ -373,7 +417,11 @@ public class GameMenus : MonoBehaviour
         bool dead = health != null && health.isDead;
 
         if (pausePanel != null)
+        {
             pausePanel.SetActive(paused && !dead);
+            if (pauseMainGroup != null) pauseMainGroup.SetActive(!settingsOpen);
+            if (settingsPanel != null) settingsPanel.SetActive(settingsOpen);
+        }
 
         if (deathPanel != null)
         {

@@ -9,6 +9,8 @@ using UnityEngine.Rendering;
 //   Tools > Horror Floor 2 > 1 - Build Materials and Fix Model Imports
 //   Tools > Horror Floor 2 > 2 - Build Prefabs
 //   Tools > Horror Floor 2 > 3 - Place Floor 2 above selected Elevator
+//   Tools > Horror Floor 2 > 4 - Build Blood Prefabs
+//   Tools > Horror Floor 2 > 5 - Let Monsters Path Through Doors (selected object)
 public static class Floor2Builder
 {
     const string Root = "Assets/Environment/Floor2";
@@ -30,10 +32,41 @@ public static class Floor2Builder
         public MatItem[] items;
     }
 
+    // blueprint spots on floor 2 (surfaces: desks, shelves, beds...). Positions are in the Blender model's
+    // coordinates; Unity = (-x, z, -y).
+    static readonly Vector3[] SpotPos =
+    {
+        new Vector3(-6.5f, -14.2f, 0.80f), new Vector3(-6.78f, -12.9f, 0.73f), new Vector3(-6.78f, -10.2f, 0.66f),
+        new Vector3(-5.9f, -16.6f, 1.32f), new Vector3(6.0f, -8.8f, 0.62f),   new Vector3(5.9f, -14.0f, 0.88f),
+        new Vector3(6.75f, -22.0f, 0.73f), new Vector3(-3.55f, -3.4f, 0.56f), new Vector3(3.6f, -3.2f, 0.50f),
+        new Vector3(2.4f, -12.4f, 0.86f),  new Vector3(6.3f, -18.2f, 0.41f),  new Vector3(-5.5f, -22.3f, 0.60f)
+    };
+    static readonly string[] SpotName =
+    {
+        "Desk", "NurseShelf", "WardBedside", "FilingCabinet", "WardBed", "OpTrolley",
+        "ClosetShelf", "LobbyCouch", "LobbyBench", "OpSink", "Crate", "BathTub"
+    };
+
+    // beds that can be hidden under: name, x, y (Blender coordinates, Unity = (-x, z, -y)) and the bed's rotation in degrees.
+    // Every bed has its head against a wall; the player slides in and out at the foot end.
+    static readonly string[] BedName = { "Bed_W1a", "Bed_W1b", "Bed_W1c", "Bed_E1a", "Bed_E1b" };
+    static readonly Vector2[] BedPos = { new Vector2(-6.0f, -7.7f), new Vector2(-6.0f, -9.4f), new Vector2(-5.9f, -11.0f), new Vector2(6.0f, -7.0f), new Vector2(6.0f, -8.8f) };
+    static readonly float[] BedRz = { 90f, 90f, 112f, -90f, -90f };
+
+    // health kit spots on floor 2 (floor level). Blender coordinates, Unity = (-x, z, -y).
+    static readonly Vector3[] HealthPos =
+    {
+        new Vector3(3.4f, -4.6f, 0f),  new Vector3(-1.0f, -22.4f, 0f), new Vector3(1.1f, -17.6f, 0f),
+        new Vector3(-3.0f, -8.9f, 0f), new Vector3(-4.3f, -15.7f, 0f), new Vector3(-3.6f, -18.4f, 0f),
+        new Vector3(3.0f, -10.6f, 0f), new Vector3(6.3f, -16.6f, 0f),  new Vector3(3.5f, -20.4f, 0f)
+    };
+    static readonly string[] HealthName = { "Lobby", "CorridorEnd", "Corridor", "WardA", "NurseOffice", "Bathroom", "WardB", "OpRoom", "Closet" };
+
     static readonly string[] Models =
     {
         "Elevator", "Generator", "Pickup_Fuse", "Pickup_FuelCan",
-        "Floor2_Shell", "Floor2_Props", "Floor2_Doors", "Floor2_Decals"
+        "Floor2_Shell", "Floor2_Props", "Floor2_Doors", "Floor2_Decals",
+        "Floor2_Decals_Separate", "Blood_Library", "Pickup_HealthKit"
     };
 
     // ------------------------------------------------------------------ 1: materials + model import settings
@@ -75,7 +108,8 @@ public static class Floor2Builder
 
         foreach (string n in Models)
         {
-            bool collider = !(n == "Floor2_Decals" || n == "Pickup_Fuse" || n == "Pickup_FuelCan");
+            if (n == "Pickup_HealthKit" && !File.Exists(Root + "/Models/Pickup_HealthKit.fbx")) continue;     // optional model
+            bool collider = !(n.StartsWith("Floor2_Decals") || n == "Blood_Library" || n.StartsWith("Pickup_"));
             FixModel(Root + "/Models/" + n + ".fbx", mats, collider);
         }
         AssetDatabase.SaveAssets();
@@ -197,6 +231,7 @@ public static class Floor2Builder
         BuildGenerator();
         BuildPickup("Pickup_Fuse", "Fuse", "Fuse", 1.6f);
         BuildPickup("Pickup_FuelCan", "FuelCan", "Fuel Can", 1f);
+        BuildHealthKit();
         BuildFloor2();
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();
@@ -326,10 +361,98 @@ public static class Floor2Builder
         Save(root, fbxName);
     }
 
+    // ------------------------------------------------------------------ health kit
+
+    static void BuildHealthKit()
+    {
+        GameObject root = new GameObject("Pickup_HealthKit");
+        GameObject fbx = AssetDatabase.LoadAssetAtPath<GameObject>(Root + "/Models/Pickup_HealthKit.fbx");
+        if (fbx != null)
+        {
+            GameObject model = Object.Instantiate(fbx);
+            model.name = "Model";
+            model.transform.SetParent(root.transform, false);
+        }
+        else MakePrimitiveKit(root.transform);          // no model yet: a simple white case with a red cross
+
+        Renderer[] rs = root.GetComponentsInChildren<Renderer>();
+        Bounds b = rs[0].bounds;
+        for (int i = 1; i < rs.Length; i++) b.Encapsulate(rs[i].bounds);
+        BoxCollider bc = root.AddComponent<BoxCollider>();
+        bc.center = b.center;
+        bc.size = new Vector3(Mathf.Max(b.size.x * 1.2f, 0.2f), Mathf.Max(b.size.y * 1.1f, 0.2f), Mathf.Max(b.size.z * 1.2f, 0.2f));
+
+        // a faint green glow so the kit can be found in the dark (delete the "Glow" child if you don't want it)
+        GameObject glow = new GameObject("Glow");
+        glow.transform.SetParent(root.transform, false);
+        glow.transform.localPosition = new Vector3(0f, 0.4f, 0f);
+        Light l = glow.AddComponent<Light>();
+        l.type = LightType.Point; l.color = new Color(0.55f, 1f, 0.6f); l.intensity = 0.6f; l.range = 2.4f; l.shadows = LightShadows.None;
+
+        root.AddComponent<HealthKit>();
+        Save(root, "Pickup_HealthKit");
+    }
+
+    static void MakePrimitiveKit(Transform parent)
+    {
+        Material white = FlatMaterial("HK_Case", new Color(0.86f, 0.86f, 0.82f), 0.4f);
+        Material red = FlatMaterial("HK_Red", new Color(0.8f, 0.05f, 0.04f), 0.35f);
+        Material dark = FlatMaterial("HK_Dark", new Color(0.12f, 0.12f, 0.12f), 0.2f);
+        Material brass = FlatMaterial("HK_Brass", new Color(0.62f, 0.46f, 0.14f), 0.5f);
+
+        Part(parent, "Case", new Vector3(0f, 0.12f, 0f), new Vector3(0.34f, 0.24f, 0.12f), white);
+        Part(parent, "Seam", new Vector3(0f, 0.149f, 0f), new Vector3(0.346f, 0.01f, 0.126f), dark);
+        foreach (float z in new float[] { 0.062f, -0.062f })                 // red cross on both big sides
+        {
+            Part(parent, "CrossH", new Vector3(0f, 0.08f, z), new Vector3(0.13f, 0.042f, 0.006f), red);
+            Part(parent, "CrossV", new Vector3(0f, 0.08f, z), new Vector3(0.042f, 0.13f, 0.006f), red);
+        }
+        foreach (float x in new float[] { -0.115f, 0.115f })
+            Part(parent, "Latch", new Vector3(x, 0.149f, 0.065f), new Vector3(0.035f, 0.055f, 0.012f), brass);
+        foreach (float x in new float[] { -0.07f, 0.07f })
+            Part(parent, "HandlePost", new Vector3(x, 0.26f, 0f), new Vector3(0.022f, 0.04f, 0.022f), dark);
+        Part(parent, "HandleBar", new Vector3(0f, 0.285f, 0f), new Vector3(0.164f, 0.022f, 0.026f), dark);
+    }
+
+    static void Part(Transform parent, string name, Vector3 pos, Vector3 size, Material mat)
+    {
+        GameObject g = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        g.name = name;
+        g.transform.SetParent(parent, false);
+        g.transform.localPosition = pos;
+        g.transform.localScale = size;
+        Object.DestroyImmediate(g.GetComponent<Collider>());
+        g.GetComponent<Renderer>().sharedMaterial = mat;
+    }
+
+    static Material FlatMaterial(string name, Color c, float smooth)
+    {
+        if (!AssetDatabase.IsValidFolder(Root + "/Materials")) AssetDatabase.CreateFolder(Root, "Materials");
+        bool urp;
+        Shader shader = FindLitShader(out urp);
+        string path = Root + "/Materials/" + name + ".mat";
+        Material m = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (m == null)
+        {
+            m = new Material(shader);
+            AssetDatabase.CreateAsset(m, path);
+        }
+        else m.shader = shader;
+        MatItem item = new MatItem();
+        item.name = name; item.tex = 0; item.nonorm = 1; item.alpha = 0;
+        item.color = new float[] { c.r, c.g, c.b };
+        item.smooth = smooth; item.metal = 0f; item.emis = null; item.emisS = 0f;
+        Configure(m, item, urp);
+        EditorUtility.SetDirty(m);
+        return m;
+    }
+
     static void BuildFloor2()
     {
         GameObject root = new GameObject("Floor2");
-        string[] parts = { "Floor2_Shell", "Floor2_Props", "Floor2_Doors", "Floor2_Decals" };
+        // use the separate (one object per blood stain) decals if that model exists, otherwise the merged one
+        bool separate = AssetDatabase.LoadAssetAtPath<GameObject>(Root + "/Models/Floor2_Decals_Separate.fbx") != null;
+        string[] parts = { "Floor2_Shell", "Floor2_Props", "Floor2_Doors", separate ? "Floor2_Decals_Separate" : "Floor2_Decals" };
         StaticEditorFlags flags = StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccluderStatic | StaticEditorFlags.OccludeeStatic | StaticEditorFlags.ReflectionProbeStatic;
 
         foreach (string n in parts)
@@ -339,11 +462,11 @@ public static class Floor2Builder
             m.name = n;
             m.transform.SetParent(root.transform, false);
 
-            if (n != "Floor2_Doors")
+            if (n != "Floor2_Doors" && n != "Floor2_Decals_Separate")
                 foreach (Transform t in m.GetComponentsInChildren<Transform>(true))
                     GameObjectUtility.SetStaticEditorFlags(t.gameObject, flags);
 
-            if (n == "Floor2_Decals")
+            if (n.StartsWith("Floor2_Decals"))
                 foreach (Renderer r in m.GetComponentsInChildren<Renderer>())
                 {
                     r.shadowCastingMode = ShadowCastingMode.Off;
@@ -351,16 +474,60 @@ public static class Floor2Builder
                 }
         }
 
+        // hiding spots: every bed gets a HidingSpot with its hide point under the bed and its exit point at the foot end
+        for (int i = 0; i < BedName.Length; i++)
+        {
+            Transform bed = Find(root.transform, BedName[i]);
+            if (bed == null) continue;
+            float rz = BedRz[i] * Mathf.Deg2Rad;
+            Vector3 centre = new Vector3(-BedPos[i].x, 0f, -BedPos[i].y);
+            Vector3 foot = new Vector3(-Mathf.Sin(rz), 0f, Mathf.Cos(rz));       // away from the headboard
+            Quaternion look = Quaternion.LookRotation(foot);
+
+            Transform hide = new GameObject("HidePoint").transform;
+            hide.SetParent(bed, true);
+            hide.position = centre; hide.rotation = look;                      // you look out toward the foot end
+            Transform exit = new GameObject("ExitPoint").transform;
+            exit.SetParent(bed, true);
+            exit.position = centre + foot * 1.7f; exit.rotation = look;
+
+            HidingSpot spot = bed.gameObject.AddComponent<HidingSpot>();
+            spot.hidePoint = hide;
+            spot.exitPoint = exit;
+            spot.cameraHeightAboveFloor = 0.25f;
+        }
+
+        // spawn points for the BlueprintFloorSpawner
+        Transform spots = new GameObject("BlueprintSpots").transform;
+        spots.SetParent(root.transform, false);
+        for (int i = 0; i < SpotPos.Length; i++)
+        {
+            GameObject g = new GameObject("Marker_Blueprint_" + (i + 1).ToString("00") + "_" + SpotName[i]);
+            g.transform.SetParent(spots, false);
+            g.transform.localPosition = new Vector3(-SpotPos[i].x, SpotPos[i].z, -SpotPos[i].y);
+        }
+
+        // spawn points for the FloorPickupSpawner (health kits)
+        Transform health = new GameObject("HealthSpots").transform;
+        health.SetParent(root.transform, false);
+        for (int i = 0; i < HealthPos.Length; i++)
+        {
+            GameObject g = new GameObject("Marker_Health_" + (i + 1).ToString("00") + "_" + HealthName[i]);
+            g.transform.SetParent(health, false);
+            g.transform.localPosition = new Vector3(-HealthPos[i].x, HealthPos[i].z, -HealthPos[i].y);
+        }
+
         foreach (Transform t in root.GetComponentsInChildren<Transform>(true))
         {
             if (t.name.StartsWith("Door_"))
             {
                 InteractiveDoor d = t.gameObject.AddComponent<InteractiveDoor>();
+                SetNavIgnore(t.gameObject);          // a closed door must not cut the NavMesh, or the monster can't path through the doorway
                 if (t.name == "Door_Exit")
                 {
-                    d.locked = true;
-                    d.requiredKeyId = "StairKey";
-                    d.requiredKeyName = "Stairwell Key";
+                    d.locked = true;                 // sealed: no key opens it, the player must kill the monsters instead
+                    d.requiredKeyId = "";
+                    d.requiredKeyName = "";
                 }
             }
             else if (t.name.StartsWith("Light_"))
@@ -375,7 +542,100 @@ public static class Floor2Builder
                 }
             }
         }
+        Transform keyMarker = Find(root.transform, "Marker_StairKey");      // there is no master key any more
+        if (keyMarker != null) Object.DestroyImmediate(keyMarker.gameObject);
         Save(root, "Floor2");
+    }
+
+    // ------------------------------------------------------------------ 4: blood library prefabs
+
+    [MenuItem("Tools/Horror Floor 2/4 - Build Blood Prefabs")]
+    public static void BuildBloodPrefabs()
+    {
+        GameObject fbx = AssetDatabase.LoadAssetAtPath<GameObject>(Root + "/Models/Blood_Library.fbx");
+        if (fbx == null)
+        {
+            EditorUtility.DisplayDialog("Blood", "Blood_Library.fbx not found. Run step 1 first.", "OK");
+            return;
+        }
+        if (!AssetDatabase.IsValidFolder(Root + "/Prefabs")) AssetDatabase.CreateFolder(Root, "Prefabs");
+        string folder = Root + "/Prefabs/Blood";
+        if (!AssetDatabase.IsValidFolder(folder)) AssetDatabase.CreateFolder(Root + "/Prefabs", "Blood");
+
+        GameObject temp = Object.Instantiate(fbx);
+        List<Transform> kids = new List<Transform>();
+        foreach (Transform t in temp.transform) kids.Add(t);
+
+        int count = 0;
+        foreach (Transform k in kids)
+        {
+            GameObject root = new GameObject(k.name);
+            k.SetParent(root.transform, false);
+            k.localPosition = Vector3.zero;
+            foreach (Renderer r in root.GetComponentsInChildren<Renderer>())
+            {
+                r.shadowCastingMode = ShadowCastingMode.Off;
+                r.receiveShadows = false;
+            }
+            PrefabUtility.SaveAsPrefabAsset(root, folder + "/" + root.name + ".prefab");
+            Object.DestroyImmediate(root);
+            count++;
+        }
+        Object.DestroyImmediate(temp);
+        AssetDatabase.SaveAssets();
+        AssetDatabase.Refresh();
+        Debug.Log("Floor2: " + count + " blood prefabs created in " + folder);
+    }
+
+    // ------------------------------------------------------------------ 5: let monsters path through doors
+
+    // Adds a NavMeshModifier set to "Remove Object" (called "Ignore From Build" in older packages) so the closed
+    // door does not cut the doorway out of the NavMesh. Uses reflection so this file still compiles even if the
+    // AI Navigation package is missing or a different version.
+    static bool SetNavIgnore(GameObject go)
+    {
+        System.Type t = System.Type.GetType("Unity.AI.Navigation.NavMeshModifier, Unity.AI.Navigation");
+        if (t == null) return false;
+        Component c = go.GetComponent(t);
+        if (c == null) c = Undo.AddComponent(go, t);
+        Undo.RecordObject(c, "NavMesh Modifier");
+
+        bool ok = false;
+        System.Reflection.PropertyInfo mode = t.GetProperty("mode");                  // AI Navigation 2.x: Mode = Remove Object
+        if (mode != null && mode.PropertyType.IsEnum)
+        {
+            foreach (string name in System.Enum.GetNames(mode.PropertyType))
+                if (name.ToLower().Contains("remove"))
+                {
+                    mode.SetValue(c, System.Enum.Parse(mode.PropertyType, name));
+                    ok = true;
+                    break;
+                }
+        }
+        if (!ok)
+        {
+            System.Reflection.PropertyInfo ignore = t.GetProperty("ignoreFromBuild");  // older packages: Ignore From Build
+            if (ignore != null) { ignore.SetValue(c, true); ok = true; }
+        }
+        EditorUtility.SetDirty(c);
+        return ok;
+    }
+
+    [MenuItem("Tools/Horror Floor 2/5 - Let Monsters Path Through Doors (selected object)")]
+    public static void FixDoorsUnderSelection()
+    {
+        if (Selection.activeGameObject == null)
+        {
+            EditorUtility.DisplayDialog("Doors", "Select the Floor2 object (or any parent of the doors) in the Hierarchy first.", "OK");
+            return;
+        }
+        int n = 0;
+        foreach (InteractiveDoor d in Selection.activeGameObject.GetComponentsInChildren<InteractiveDoor>(true))
+            if (SetNavIgnore(d.gameObject)) n++;
+        if (n == 0)
+            EditorUtility.DisplayDialog("Doors", "No doors were changed. Either there are no InteractiveDoor objects under the selection, or the AI Navigation package (NavMeshModifier) is not installed.", "OK");
+        else
+            Debug.Log("Floor2: " + n + " door(s) now ignored by the NavMesh bake. Bake the NavMesh again.");
     }
 
     // ------------------------------------------------------------------ 3: place floor 2 above an elevator

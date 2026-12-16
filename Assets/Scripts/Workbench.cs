@@ -20,6 +20,9 @@ public class Workbench : MonoBehaviour
 
     public float Progress01 { get { return buildTime > 0f ? Mathf.Clamp01(progress / buildTime) : 1f; } }
 
+    // true when the player started building and stopped: the work done so far is kept
+    public bool HasProgress { get { return progress > 0f && progress < buildTime; } }
+
     void Awake()
     {
         loopSrc = gameObject.AddComponent<AudioSource>();
@@ -57,10 +60,9 @@ public class Workbench : MonoBehaviour
         }
     }
 
-    // called when the player lets go or looks away
+    // called when the player lets go, looks away or walks off. The progress is KEPT, so they can continue later.
     public void Release()
     {
-        progress = 0f;
         noiseTimer = 0f;
         if (loopSrc.isPlaying) loopSrc.Stop();
     }
