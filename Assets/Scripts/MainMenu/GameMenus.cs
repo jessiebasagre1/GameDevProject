@@ -6,7 +6,7 @@ using TMPro;
 
 // Put this on an empty "GameMenus" object in the GAME scene (not in the main menu scene).
 // - Press Esc (or P) to pause: Resume / Settings / Restart / Main Menu / Quit.
-//   The Settings page holds the volume slider and the graphics (Low / Medium / High) choice.
+//   The Settings page holds the Music and SFX volume sliders, the look sensitivity and the graphics (Low / Medium / High) choice.
 // - When the player dies, a "YOU DIED" screen appears with Try Again / Main Menu.
 // It draws its own screens, so there is nothing else to set up.
 public class GameMenus : MonoBehaviour
@@ -38,10 +38,10 @@ public class GameMenus : MonoBehaviour
     public CanvasGroup deathPanel;       // needs a CanvasGroup so it can fade in
     public CanvasGroup victoryPanel;     // needs a CanvasGroup so it can fade in
     public CanvasGroup fadeOverlay;      // full-screen black, used when changing scene
-    public Slider volumeSlider;          // optional (put it on the settings page)
+    [HideInInspector] public Slider volumeSlider;   // old single volume slider: not used any more (kept so older editor tools still compile). Use VolumeOptionsUI.
     [Tooltip("Inside pausePanel: the object holding Resume / Settings / Restart / Main Menu / Quit")]
     public GameObject pauseMainGroup;    // optional
-    [Tooltip("Inside pausePanel: the Settings page (volume slider + GraphicsOptionsUI + Back button)")]
+    [Tooltip("Inside pausePanel: the Settings page (VolumeOptionsUI + SensitivityOptionsUI + GraphicsOptionsUI + Back button)")]
     public GameObject settingsPanel;     // optional
     public TMP_Text victorySubtitle;     // optional: text under "YOU SURVIVED"
 
@@ -63,11 +63,6 @@ public class GameMenus : MonoBehaviour
         fps = FindFirstObjectByType<FPSPlayer>();
         monsters = FindObjectsByType<MonsterHealth>(FindObjectsSortMode.None);   // only monsters that are switched on
 
-        if (volumeSlider != null)
-        {
-            volumeSlider.value = AudioListener.volume;
-            volumeSlider.onValueChanged.AddListener(SetVolume);
-        }
         RefreshCanvas();
         Time.timeScale = 1f;
         AudioListener.pause = false;
@@ -296,6 +291,8 @@ public class GameMenus : MonoBehaviour
 
     void DrawPauseScreen(float s)
     {
+        if (settingsOpen && settingsPanel != null) return;       // the Canvas settings panel is on screen instead
+
         Overlay(new Color(0f, 0f, 0f, 0.72f));
 
         float w = 400f * s, h = 60f * s, gap = 16f * s;
@@ -303,11 +300,19 @@ public class GameMenus : MonoBehaviour
 
         if (settingsOpen)
         {
-            float sy = Screen.height * 0.5f - 190f * s;
+            float sy = Screen.height * 0.5f - 240f * s;
             GUI.Label(new Rect(0f, sy - 150f * s, Screen.width, 100f * s), "SETTINGS", titleStyle);
 
-            GUI.Label(new Rect(x, sy, w, 30f * s), "Volume", labelStyle);
-            AudioListener.volume = GUI.HorizontalSlider(new Rect(x, sy + 36f * s, w, 20f * s), AudioListener.volume, 0f, 1f);
+            float music = VolumeSettings.Music;
+            GUI.Label(new Rect(x, sy, w, 30f * s), "Music Volume: " + Mathf.RoundToInt(music * 100f) + "%", labelStyle);
+            float newMusic = GUI.HorizontalSlider(new Rect(x, sy + 36f * s, w, 20f * s), music, 0f, 1f);
+            if (!Mathf.Approximately(newMusic, music)) VolumeSettings.SetMusic(newMusic);
+            sy += 90f * s;
+
+            float sfx = VolumeSettings.Sfx;
+            GUI.Label(new Rect(x, sy, w, 30f * s), "SFX Volume: " + Mathf.RoundToInt(sfx * 100f) + "%", labelStyle);
+            float newSfx = GUI.HorizontalSlider(new Rect(x, sy + 36f * s, w, 20f * s), sfx, 0f, 1f);
+            if (!Mathf.Approximately(newSfx, sfx)) VolumeSettings.SetSfx(newSfx);
             sy += 90f * s;
 
             float sens = SensitivitySettings.Multiplier;
@@ -395,10 +400,17 @@ public class GameMenus : MonoBehaviour
     // ------------------------------------------------------------------ Canvas UI
 
     public void Resume() { SetPaused(false); }
+    public void Pause()                                    // used by the touch Pause button
+    {
+        if (paused || loading || victoryActive) return;
+        if (health != null && health.isDead) return;
+        SetPaused(true);
+    }
     public void OpenSettings() { settingsOpen = true; }      // hook to the pause menu's Settings button
     public void CloseSettings() { settingsOpen = false; SensitivitySettings.Save(); }    // hook to the Back button on the Settings page
 
-    public void SetVolume(float value) { AudioListener.volume = value; }
+    // old single volume slider: it now sets the SFX volume. Use VolumeOptionsUI (Music + SFX sliders) instead.
+    public void SetVolume(float value) { VolumeSettings.SetSfx(value); }
 
     bool UseCanvas
     {
@@ -408,6 +420,14 @@ public class GameMenus : MonoBehaviour
     void LateUpdate()
     {
         RefreshCanvas();
+
+        // code-drawn menus: when a Canvas settings panel is assigned (Tools > Horror Game > Build Settings Panel),
+        // it is shown instead of the simple settings page
+        if (!UseCanvas && settingsPanel != null)
+        {
+            bool dead = health != null && health.isDead;
+            settingsPanel.SetActive(paused && settingsOpen && !dead && !victoryActive);
+        }
     }
 
     void RefreshCanvas()

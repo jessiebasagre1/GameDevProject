@@ -34,11 +34,19 @@ public class FPSPlayer : MonoBehaviour
     [Header("Crouch")]
     public KeyCode crouchKey = KeyCode.LeftControl;
     public KeyCode crouchKeyAlt = KeyCode.C;   // Ctrl can clash with Editor shortcuts, so C works too
-    [Tooltip("Tick: press once to crouch and again to stand. Untick: hold to crouch.")]
+    [Tooltip("Tick: press once to crouch and again to stand. Untick: hold to crouch. This is the starting value: the player can change it in Settings > Controls.")]
     public bool toggleCrouch = false;
     public float crouchHeight = 1.2f;          // capsule height while crouching (standing height is read from the Character Controller)
     public float crouchSpeed = 1.8f;
     public float crouchTransitionSpeed = 6f;   // metres per second the height changes (higher = faster)
+
+    [Header("Footstep noise (the monster hears it)")]
+    [Tooltip("Running makes noise that monsters can hear. Walking and crouching are silent.")]
+    public bool runningMakesNoise = true;
+    [Tooltip("How far away a monster can hear a running footstep (metres)")]
+    public float runNoiseRadius = 15f;
+    [Tooltip("Distance run between two noisy footsteps (metres). Smaller = the monster is alerted more often.")]
+    public float runStepDistance = 2.5f;
 
     // other scripts (like PlayerHiding and GameMenus) switch these on and off
     [HideInInspector] public bool lookEnabled = true;
@@ -57,6 +65,7 @@ public class FPSPlayer : MonoBehaviour
     Vector3 standCenter;
     bool wantCrouch, crouching;
     float lastGroundedTime = -10f, jumpPressedTime = -10f;
+    float stepDistance;                        // distance run since the last noisy footstep
 
     // true while the feet are on the ground (other scripts, such as footsteps, can use this)
     public bool IsGrounded { get; private set; }
@@ -66,6 +75,7 @@ public class FPSPlayer : MonoBehaviour
         controller = GetComponent<CharacterController>();
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
+        ControlSettings.SetDefaultToggleCrouch(toggleCrouch);      // used until the player chooses in Settings > Controls
 
         standHeight = controller.height;
         standCenter = controller.center;
@@ -85,6 +95,7 @@ public class FPSPlayer : MonoBehaviour
         float sens = mouseSensitivity * SensitivitySettings.Multiplier;   // the player's Settings slider scales your Inspector value
         float mx = Input.GetAxis("Mouse X") * sens;
         float my = Input.GetAxis("Mouse Y") * sens;
+        if (ControlSettings.InvertY) my = -my;                      // Settings > Controls > Invert Look
 
         if (limitLook)
         {
@@ -145,6 +156,18 @@ public class FPSPlayer : MonoBehaviour
         Vector3 velocity = move * speed + Vector3.up * yVelocity;
         CollisionFlags flags = controller.Move(velocity * Time.deltaTime);
 
+        // ---- footstep noise: only RUNNING is loud enough for a monster to hear (walking and crouching are silent)
+        if (runningMakesNoise && sprinting && onGround && move.sqrMagnitude > 0.1f)
+        {
+            stepDistance += speed * move.magnitude * Time.deltaTime;
+            if (stepDistance >= runStepDistance)
+            {
+                stepDistance = 0f;
+                MonsterAI.BroadcastNoise(transform.position, runNoiseRadius);    // the monster goes to check where the steps were
+            }
+        }
+        else stepDistance = 0f;
+
         // bumped the head on a ceiling: stop going up
         if ((flags & CollisionFlags.Above) != 0 && yVelocity > 0f) yVelocity = 0f;
     }
@@ -186,7 +209,7 @@ public class FPSPlayer : MonoBehaviour
         bool pressed = Input.GetKeyDown(crouchKey) || Input.GetKeyDown(crouchKeyAlt);
         bool held = Input.GetKey(crouchKey) || Input.GetKey(crouchKeyAlt);
 
-        if (toggleCrouch)
+        if (ControlSettings.ToggleCrouch)
         {
             if (pressed) wantCrouch = !wantCrouch;
         }

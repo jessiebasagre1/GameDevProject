@@ -12,11 +12,7 @@ public class MainMenu : MonoBehaviour
     [Header("Panels")]
     public GameObject mainPanel;          // Play / Options / Quit
     public GameObject difficultyPanel;    // Easy / Normal / Difficult / Back
-    public GameObject optionsPanel;       // volume slider / graphics / Back (opened by the Settings button)
-
-    [Header("Settings (optional)")]
-    [Tooltip("The volume slider inside the options panel. It is set to the current volume so it never shows a wrong value.")]
-    public Slider volumeSlider;
+    public GameObject optionsPanel;       // music + SFX volume / look sensitivity / graphics / Back (opened by the Settings button)
 
     [Header("Fade to black (optional)")]
     public CanvasGroup fadeOverlay;       // full-screen black Image with a CanvasGroup, alpha 0
@@ -31,7 +27,6 @@ public class MainMenu : MonoBehaviour
         Cursor.visible = true;
 
         ShowOnly(mainPanel);
-        if (volumeSlider != null) volumeSlider.SetValueWithoutNotify(AudioListener.volume);
         if (fadeOverlay != null)
         {
             fadeOverlay.alpha = 0f;
@@ -85,10 +80,10 @@ public class MainMenu : MonoBehaviour
         SceneManager.LoadSceneAsync(gameSceneName);
     }
 
-    // hook to a Slider (min 0, max 1) with "Dynamic float"
+    // old single volume slider: it now sets the SFX volume. Use VolumeOptionsUI (Music + SFX sliders) instead.
     public void SetVolume(float value)
     {
-        AudioListener.volume = value;
+        VolumeSettings.SetSfx(value);
     }
 
     public void QuitGame()
